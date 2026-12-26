@@ -1,165 +1,167 @@
 # Veyra Manager
 
-Gerenciador de perfis para PS5 desbloqueado: foto que se mexe, nome, saves e troféus de cada usuário, direto na TV.
+A profile manager for jailbroken PS5 consoles: animated avatars, names, saves and trophies for every user, right on your TV.
 
-*A profile manager for jailbroken PS5 consoles: animated avatars, names, saves and trophies. The app is in Brazilian Portuguese.*
-
-![Tela de um perfil](docs/perfil.png)
+![A profile's screen](docs/perfil.png)
 
 > [!WARNING]
-> **Versão de teste.** Só foi usada em um PS5, na firmware **14.23**. Ela mexe nos saves e nos perfis do console: faça
-> backup do que for importante antes, e use por sua conta e risco. **Não entre na PSN** com o console desbloqueado.
+> **Test version.** It has only been used on one PS5, on firmware **14.23**. It changes the console's saves and profiles:
+> back up anything important first, and use it at your own risk. **Do not sign in to PSN** on a jailbroken console.
 
-## O que ele faz
+The app's screens are in Brazilian Portuguese. This page gives the label you will see on screen `like this`.
 
-| | |
+## What it does
+
+| Feature | |
 |---|---|
-| **Foto** | Envie do celular por QR code. GIF e PNG animado **se mexem** na tela inicial; JPG, PNG e WebP ficam parados. |
-| **Nome** | Muda o nome do perfil neste PS5 (não o ID da PSN). Até 16 letras; com acento, cada uma conta como 2. |
-| **Ícone de verificado** | Um selo ao lado do nome na troca de usuário. É só visual e só aparece neste console. |
-| **Saves** | Copia de um perfil para outro, um jogo ou todos, e desfaz a última cópia. |
-| **Troféus** | Mostra os troféus de cada jogo e desbloqueia um ou todos. |
-| **Backup no USB** | Guarda a foto, o nome, o ícone e os saves de um perfil, e restaura depois. |
-| **Voltar ao original** | Devolve a foto, o nome e o ícone que o perfil tinha antes. |
+| **Picture** (`Foto`) | Send it from your phone with a QR code. GIFs and animated PNGs **move** on the home screen; JPG, PNG and WebP stay still. |
+| **Name** (`Nome`) | Changes the profile's name on this PS5 (not the PSN ID). Up to 16 letters; accented letters count as 2. |
+| **Verified icon** (`Ícone após o nome`) | A badge next to the name on the user switching screen. It is only visual and only shows on this console. |
+| **Saves** (`Saves`) | Copies one game or all of them from one profile to another, and undoes the last copy. |
+| **Trophies** (`Troféus`) | Shows each game's trophies and unlocks one or all of them. |
+| **USB backup** (`Backup no USB`) | Keeps a profile's picture, name, icon and saves, and restores them later. |
+| **Back to original** (`Voltar ao original`) | Brings back the picture, name and icon the profile had before. |
 
-| Saves de outro perfil | Troféus de um jogo |
+| Saves from another profile | A game's trophies |
 |---|---|
-| ![Saves de outros perfis](docs/saves.png) | ![Troféus](docs/trofeus.png) |
+| ![Saves from other profiles](docs/saves.png) | ![Trophies](docs/trofeus.png) |
 
-As imagens são do teste no PC, com perfis e jogos inventados.
+The screenshots come from the PC tests, with made-up profiles and games.
 
-## O que já foi testado
+## What has been tested
 
-| | No console (14.23) |
+| | On the console (14.23) |
 |---|---|
-| Instalar, abrir o app e foto animada | Funciona |
-| Ver os troféus | Funciona |
-| Ícone de verificado | Só aparece no perfil **ligado à PSN**. Nos perfis locais, ainda não. |
-| Copiar saves entre perfis | Foi refeito e **ainda não foi confirmado**: teste primeiro com um jogo pouco importante |
-| Desbloquear troféus, backup no USB, tela de abertura | Só testados no PC |
-| Outras firmwares | Não testadas. As ferramentas usadas conhecem até a 14.42 |
+| Installing, opening the app and animated pictures | Works |
+| Viewing trophies | Works |
+| Verified icon | Only shows on the profile **linked to PSN**. Not on local profiles yet. |
+| Copying saves between profiles | Rewritten and **not confirmed yet**: try it first with a game you don't mind losing |
+| Unlocking trophies, USB backup, opening screen | Only tested on a PC |
+| Other firmwares | Not tested. The tools it uses know firmwares up to 14.42 |
 
-## O que você precisa
+## What you need
 
-- PS5 desbloqueado, com um carregador de ELF na porta **9021** e com apps homebrew abrindo normalmente (kstuff ligado).
-- Celular ou computador na mesma rede, para enviar as fotos.
-- Para o backup, um pen drive ou HD em exFAT ou FAT32.
+- A jailbroken PS5 with an ELF loader on port **9021** and homebrew apps opening normally (kstuff on).
+- A phone or computer on the same network, to send the pictures.
+- For backups, a USB drive in exFAT or FAT32.
 
-## Como instalar
+## How to install
 
-1. Baixe o `VeyraManager.elf` em [**Releases**](https://github.com/odevnicolas/veyra-manager/releases).
-2. Ligue o PS5, faça o desbloqueio e fique na **tela inicial**, sem jogos abertos.
-3. Envie o arquivo para o IP do PS5, na porta **9021**, com o programa que você já usa para enviar payloads. No Linux ou
-   no Mac, também dá pelo terminal:
+1. Download `VeyraManager.elf` from [**Releases**](https://github.com/odevnicolas/veyra-manager/releases).
+2. Turn on the PS5, run the jailbreak and stay on the **home screen**, with no games open.
+3. Send the file to the PS5's IP address, port **9021**, with the program you already use to send payloads. On Linux or
+   macOS, the terminal works too:
 
    ```sh
-   nc IP_DO_PS5 9021 < VeyraManager.elf
+   nc PS5_IP 9021 < VeyraManager.elf
    ```
 
-4. Espere o aviso **"Veyra Manager ligado!"** e abra o ícone em **Mídia**, na tela inicial.
+4. Wait for the `Veyra Manager ligado!` notification (Veyra Manager is on) and open the icon under **Media**, on the home
+   screen.
 
-**Envie o arquivo toda vez que ligar o PS5.** O ícone continua lá, mas a foto só se mexe e o app só funciona com o Veyra
-ligado. Se você usa um carregador automático de payloads, coloque o arquivo nele.
+**Send the file every time you turn on the PS5.** The icon stays there, but the pictures only move and the app only works
+while Veyra is running. If you use an automatic payload loader, add the file to it.
 
-Para atualizar, envie a versão nova por cima.
+To update, send the new version over the old one.
 
-## Como usar
+## How to use it
 
-- **Trocar a foto:** abra o perfil, entre em **Foto** e escolha **Enviar do celular**. Aponte a câmera para o código, com o
-  celular no mesmo Wi-Fi, e escolha a imagem. O limite é de 32 MB
-  e, para GIF, 2048 × 2048.
-- **Trocar o nome ou o ícone:** mude e **feche o app**. A tela inicial reinicia para aplicar.
-- **Copiar um save:** entre em **Saves**, escolha o jogo e o perfil que vai receber. Se quem vai receber não tiver nenhum
-  save no console, abra um jogo nesse perfil e salve uma vez antes.
-- **Save de PS4:** só é copiado se o outro perfil já tiver um save do mesmo jogo.
-- **Fazer backup:** conecte o USB e entre em **Backup no USB**.
+- **Change the picture:** open the profile, go to `Foto` and choose `Enviar do celular` (send from phone). With the phone on
+  the same Wi-Fi, point its camera at the code and choose the image. The limit is 32 MB and, for GIFs, 2048 × 2048.
+- **Change the name or icon:** make the change and **close the app**. The home screen restarts to apply it.
+- **Copy a save:** go to `Saves`, choose the game and the profile that will receive it. If that profile has no saves on the
+  console, open a game on it and save once first.
+- **PS4 saves:** they are only copied if the other profile already has a save for the same game.
+- **Make a backup:** plug in the USB drive and open `Backup no USB`.
 
 > [!CAUTION]
-> **Troféus não têm volta.** O app não consegue bloquear de novo. Se esse PS5 entrar na PSN depois, eles vão para a sua
-> conta com a data do dia, e a Sony pode banir a conta ou o console.
+> **Trophies can't be undone.** The app can't lock them again. If this PS5 goes on PSN later, they go to your account with
+> that day's date, and Sony may ban the account or the console.
 
-## A tela ficou preta. Travou?
+## The screen went black. Did it freeze?
 
-Não. Quando você muda o nome ou o ícone, ou envia uma versão nova por cima de outra, a tela inicial do PS5 precisa
-reiniciar. O Veyra avisa antes, a tela fica preta por alguns segundos e volta sozinha. Não desligue o console.
+No. When you change the name or icon, or send a new version over another one, the PS5's home screen has to restart. Veyra
+tells you first, the screen goes black for a few seconds and comes back by itself. Don't turn off the console.
 
-## Deu problema?
+## Something went wrong?
 
-| O que aparece | O que fazer |
+| What you see | What to do |
 |---|---|
-| "O Veyra Manager não está ligado" | Envie o `VeyraManager.elf` de novo. |
-| "outro app já mudou a tela inicial" | Outro programa mexe na mesma parte do sistema. Reinicie o PS5 e envie só o Veyra. |
-| O nome ou o ícone não mudou | Se houver um tema do PS5 Themes aplicado, reinicie o PS5. |
-| "Abra um jogo nele, salve uma vez" | O perfil que vai receber ainda não tem saves. Faça isso e copie de novo. |
-| Bolinhas coloridas no lugar dos troféus | O PS5 não tem aquele ícone onde o Veyra procura. Conte a sua firmware em uma issue. |
+| `O Veyra Manager não está ligado` (Veyra Manager is not running) | Send `VeyraManager.elf` again. |
+| `outro app já mudou a tela inicial` (another app already changed the home screen) | Another program uses the same part of the system. Restart the PS5 and send only Veyra. |
+| The name or icon didn't change | If a PS5 Themes theme is applied, restart the PS5. |
+| `Abra um jogo nele, salve uma vez` (open a game on it, save once) | The receiving profile has no saves yet. Do that and copy again. |
+| Colored dots instead of the trophy icons | The PS5 doesn't have that icon where Veyra looks for it. Tell us your firmware in an issue. |
 
-Para avisar de um erro, abra uma [**issue**](https://github.com/odevnicolas/veyra-manager/issues) com:
+To report a bug, open an [**issue**](https://github.com/odevnicolas/veyra-manager/issues) with:
 
-- a sua firmware e o desbloqueio que você usa;
-- o que você fez, o que esperava e o que aconteceu;
-- o arquivo `/data/veyra-manager/log.txt`, que você pega por FTP.
+- your firmware and the jailbreak you use;
+- what you did, what you expected and what happened;
+- the file `/data/veyra-manager/log.txt`, which you can get over FTP.
 
-O log mostra os números dos perfis, nomes de jogos e mensagens do sistema. **Olhe antes de publicar.**
+The log shows profile numbers, game names and system messages. **Read it before posting it.**
 
-## O que ele muda no console
+## What it changes on the console
 
-- **`/data/veyra-manager`**: o app, as suas fotos, o log e uma cópia do que cada perfil tinha antes.
-- **O ícone em Mídia**: os arquivos dele em `/user/app/PPSA97243` e `/user/appmeta/PPSA97243`, e a pasta vazia
-  `/system_ex/app/PPSA97243`, onde o app é ligado até o PS5 reiniciar.
-- **O nome e o selo**: só do perfil que você mudar.
-- **Os saves**: só os que você copiar ou restaurar. O save que estava lá fica guardado para desfazer.
-- **A foto animada**: nada no disco do sistema. Ela roda na memória da tela inicial e some quando o PS5 reinicia.
+- **`/data/veyra-manager`**: the app, your pictures, the log and a copy of what each profile had before.
+- **The icon under Media**: its files in `/user/app/PPSA97243` and `/user/appmeta/PPSA97243`, and the empty folder
+  `/system_ex/app/PPSA97243`, where the app is attached until the PS5 restarts.
+- **The name and badge**: only on the profile you change.
+- **Saves**: only the ones you copy or restore. The save that was there is kept, so you can undo.
+- **The animated picture**: nothing on the system's disk. It runs in the home screen's memory and is gone when the PS5
+  restarts.
 
-**Na sua rede:** o Veyra abre uma página na porta 8097 para receber as fotos. Quem estiver na mesma rede consegue ver os
-nomes e as fotos dos perfis e enviar imagens. Mudar perfis, saves e troféus só é possível no próprio PS5.
+**On your network:** Veyra opens a page on port 8097 to receive the pictures. Anyone on the same network can see the
+profiles' names and pictures and send images. Changing profiles, saves and trophies is only possible on the PS5 itself.
 
-O Veyra não envia nada para a internet.
+Veyra sends nothing to the internet.
 
-### Para tirar
+### How to remove it
 
-1. No app, use **Voltar ao original** em cada perfil que você mudou, feche o app e espere a tela inicial voltar.
-2. Apague o ícone em Mídia, como qualquer outro app.
-3. Reinicie o PS5 e, por FTP, apague a pasta `/data/veyra-manager`. As suas fotos e os saves guardados para desfazer vão
-   junto.
+1. In the app, use `Voltar ao original` on each profile you changed, close the app and wait for the home screen to come back.
+2. Delete the icon under Media, like any other app.
+3. Restart the PS5 and, over FTP, delete the folder `/data/veyra-manager`. Your pictures and the saves kept for undoing go
+   with it.
 
-## Compilar
+## Building
 
-Precisa de [Docker](https://www.docker.com/) e, no Windows, do Git Bash. A primeira vez demora, porque baixa as ferramentas.
+You need [Docker](https://www.docker.com/) and, on Windows, Git Bash. The first time takes a while, because it downloads the
+tools.
 
 ```sh
 bash build.sh    # out/VeyraManager.elf
-bash test.sh     # testa o serviço em um console inventado
-bash shots.sh    # usa o app com um controle inventado e salva as telas em out/shots
+bash test.sh     # tests the service on a made-up console
+bash shots.sh    # uses the app with a made-up controller and saves the screens to out/shots
 ```
 
-| Pasta | O que tem |
+| Folder | What is in it |
 |---|---|
-| `src/` | O app que aparece na TV (C++) |
-| `servico/` | O programa que liga tudo: perfis, saves, página do celular e a parte que entra na tela inicial (C) |
-| `assets/` | Logo, ícones e a imagem de abertura |
-| `tests/`, `host/` | O console inventado e os testes |
-| `docker/` | As ferramentas de compilação, com versões fixas |
+| `src/` | The app you see on the TV (C++) |
+| `servico/` | The service that runs it all: profiles, saves, the phone's page and the part that goes into the home screen (C) |
+| `assets/` | Logo, icons and the opening picture |
+| `tests/`, `host/` | The made-up console and the tests |
+| `docker/` | The build tools, with pinned versions |
 
-## Créditos
+## Credits
 
-O Veyra existe graças a quem abriu o caminho antes:
+Veyra exists thanks to those who opened the way:
 
-- [ps5-homebrew-ui](https://github.com/BlackBearRevived/ps5-homebrew-ui), do BlackBearReloaded: a interface e os sons do app.
-- [LiveShell](https://github.com/ZiZc3/LiveShell), do ZiZc3: como fazer a foto se mexer na tela inicial.
-- [AniketosHEN](https://github.com/xS3Cx/AniketosHEN) e [onionHEN](https://github.com/aydencharles/onionHEN): como entrar na tela
-  inicial, e as funções dos troféus.
-- [PS5 Themes](https://github.com/Blaze414/ps5-theme), do Blaze414, e [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes), do Zhi:
-  a base do app e como ler os ícones do console.
-- [garlic-savemgr](https://github.com/earthonion/garlic-savemgr), do earthonion, e
-  [ps5upload](https://github.com/phantomptr/ps5upload), do phantomptr: como os saves funcionam.
-- [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk), [elfldr](https://github.com/ps5-payload-dev/elfldr) e
-  [offact](https://github.com/ps5-payload-dev/offact), do John Törnblom e do ps5-payload-dev.
+- [ps5-homebrew-ui](https://github.com/BlackBearRevived/ps5-homebrew-ui), by BlackBearReloaded: the app's interface and sounds.
+- [LiveShell](https://github.com/ZiZc3/LiveShell), by ZiZc3: how to make the picture move on the home screen.
+- [AniketosHEN](https://github.com/xS3Cx/AniketosHEN) and [onionHEN](https://github.com/aydencharles/onionHEN): how to get into the
+  home screen, and the trophy functions.
+- [PS5 Themes](https://github.com/Blaze414/ps5-theme), by Blaze414, and [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes), by Zhi:
+  the base of the app and how to read the console's icons.
+- [garlic-savemgr](https://github.com/earthonion/garlic-savemgr), by earthonion, and
+  [ps5upload](https://github.com/phantomptr/ps5upload), by phantomptr: how saves work.
+- [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk), [elfldr](https://github.com/ps5-payload-dev/elfldr) and
+  [offact](https://github.com/ps5-payload-dev/offact), by John Törnblom and ps5-payload-dev.
 
-As bibliotecas e as licenças delas estão em [TERCEIROS.md](TERCEIROS.md).
+The libraries and their licenses are in the [third-party notices](TERCEIROS.md).
 
-## Licença
+## License
 
-[GPL-3.0-or-later](LICENSE). Sem garantia de nenhum tipo.
+[GPL-3.0-or-later](LICENSE). No warranty of any kind.
 
-Projeto de fã, sem ligação com a Sony. "PlayStation" e "PS5" são marcas da Sony Interactive Entertainment. Nenhum arquivo
-da Sony vem no Veyra: os ícones dos troféus são lidos do próprio console.
+A fan project, not affiliated with Sony. "PlayStation" and "PS5" are trademarks of Sony Interactive Entertainment. No Sony
+files come with Veyra: the trophy icons are read from the console itself.
