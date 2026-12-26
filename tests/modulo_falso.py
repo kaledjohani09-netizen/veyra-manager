@@ -22,12 +22,12 @@ def pictures(files):
 
 KINDS = ("iconid_trophy_grade1_platinum", "iconid_trophy_grade2_gold", "iconid_trophy_grade3_silver", "iconid_trophy_grade4_bronze")
 
-NAMES = [(1, "Lenda do Vale", "Conquiste todos os outros troféus", False), (2, "Sem arranhões", "Vença o chefe final sem levar dano", True), (3, "Colecionador", "Encontre as 50 relíquias", False)]
-NAMES += [(4, f"Capítulo {k}", f"Termine o capítulo {k}", False) for k in range(1, 9)]
+NAMES = [(1, "Legend of the Vale", "Earn all the other trophies", False), (2, "Not a scratch", "Beat the final boss without taking damage", True), (3, "Collector", "Find the 50 relics", False)]
+NAMES += [(4, f"Chapter {k}", f"Finish chapter {k}", False) for k in range(1, 9)]
 
 class Fake:
     def __init__(self):
-        self.sets = {("NPWR11111_00", 1): "Aventura no Vale", ("NPWR22222_00", 1): "Corrida Total 5", ("NPWR33333_01", 0): "Reino Perdido"}
+        self.sets = {("NPWR11111_00", 1): "Adventure in the Vale", ("NPWR22222_00", 1): "Total Racing 5", ("NPWR33333_01", 0): "Lost Kingdom"}
         self.has = {k: {3, 4} for k in self.sets}
         self.jobs, self.quiet = [], False
         self.s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); self.s.settimeout(1); self.s.connect(("127.0.0.1", 9062)); self.t = 0
@@ -35,8 +35,8 @@ class Fake:
         op, user, ps5, which, trophy = text.split()
         key, trophy = (which, int(ps5)), int(trophy)
         if op == "L": return {"conjuntos": [{"id": i, "ps5": bool(p), "nome": n, "tem": len(self.has[i, p]), "total": len(NAMES)} for (i, p), n in self.sets.items()]}
-        if key not in self.sets: return {"erro": "O PS5 não abriu os troféus desse jogo. (0x80551600)"}
-        if op == "I": return png((60, 160, 230) if trophy < 0 else (40 + trophy * 18, 200 - trophy * 14, 120)) if trophy != 5 else {"erro": "Sem ícone. (0x00000000)"}
+        if key not in self.sets: return {"erro": "The PS5 didn't open this game's trophies. (0x80551600)"}
+        if op == "I": return png((60, 160, 230) if trophy < 0 else (40 + trophy * 18, 200 - trophy * 14, 120)) if trophy != 5 else {"erro": "No icon. (0x00000000)"}
         if op == "R": return {"trofeus": [{"id": n, "grau": g, "nome": a, "texto": b, "oculto": h, "tem": n in self.has[key]} for n, (g, a, b, h) in enumerate(NAMES)]}
         self.has[key] |= set(range(len(NAMES))) if trophy < 0 else {trophy}
         return {}

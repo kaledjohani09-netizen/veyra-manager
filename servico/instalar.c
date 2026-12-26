@@ -216,7 +216,7 @@ attach(void) {
   int rc = mkdir(POINT, 0755);
   if(rc && errno == EROFS) {   /* (from system version 13 on) */
     int found = mount_at(SYSTEM_APPS, &on);
-    note("app: %s passa a aceitar gravacao: %d", SYSTEM_APPS, found ? -1 : mount_over(on.f_fstypename, on.f_mntfromname, SYSTEM_APPS, MNT_UPDATE));
+    note("app: %s now takes writing: %d", SYSTEM_APPS, found ? -1 : mount_over(on.f_fstypename, on.f_mntfromname, SYSTEM_APPS, MNT_UPDATE));
     rc = mkdir(POINT, 0755);
   }
   if(rc && errno != EEXIST) return -1;
@@ -262,7 +262,7 @@ find_installer(void) {
     for(int i = 0; i < 3 && !start; i++)
       if(!kernel_dynlib_handle(-1, kernels[i], &kernel) && kernel) start = (int (*)(const char *, size_t, const void *, uint32_t, void *, int *))kernel_dynlib_dlsym(-1, kernel, "sceKernelLoadStartModule");
     int said = 0, id = start ? start("/system/common/lib/libSceAppInstUtil.sprx", 0, NULL, 0, NULL, &said) : -1;
-    note("app: instalador do sistema 0x%08x", (unsigned)id);
+    note("app: the system's installer 0x%08x", (unsigned)id);
     if(id < 0 || kernel_dynlib_handle(-1, library, &h) || !h) return -1;
   }
   installer.init = (int (*)(void))kernel_dynlib_dlsym(-1, h, "sceAppInstUtilInitialize");
@@ -270,7 +270,7 @@ find_installer(void) {
   installer.one = (int (*)(const char *, const char *, void *))kernel_dynlib_dlsym(-1, h, "sceAppInstUtilAppInstallTitleDir");
   installer.all = (int (*)(void *))kernel_dynlib_dlsym(-1, h, "sceAppInstUtilAppInstallAll");
   installer.there = (int (*)(const char *, int *))kernel_dynlib_dlsym(-1, h, "sceAppInstUtilAppExists");
-  note("app: instalador: um %d, todos %d, existe %d", installer.one != NULL, installer.all != NULL, installer.there != NULL);
+  note("app: installer: one %d, all %d, exists %d", installer.one != NULL, installer.all != NULL, installer.there != NULL);
   return installer.init && installer.end && (installer.one || installer.all) ? 0 : -1;
 }
 
@@ -291,7 +291,7 @@ ask_installer(void) {
   if(installer.one) rc = installer.one(TITLE, "/user/app/", NULL);
   if(rc && (unsigned)rc != 0x80990002u && installer.all) rc = installer.all(NULL);   /* (that one: it was there already) */
   int there = has_icon();
-  note("app: registro 0x%08x, icone %d", (unsigned)rc, there);
+  note("app: registered 0x%08x, icon %d", (unsigned)rc, there);
   installer.end();
   return !rc || (unsigned)rc == 0x80990002u || there == 1 ? 0 : rc;
 }
@@ -316,7 +316,7 @@ app_show(const char *known, int *code) {
   if(!bad) bad = bring(TARGET "/sce_sys/icon0.png", ICON_AT "/icon0.png") < 0;
   if(bad || attach()) {
     *code = errno;
-    note("app: %s, erro %d", bad ? "arquivos do icone" : "ligar a pasta", *code);
+    note("app: %s, error %d", bad ? "the icon's files" : "attach the folder", *code);
     return APP_FAILED;
   }
   if(find_installer()) return APP_FAILED;

@@ -128,13 +128,13 @@ static const char *
 detour(uintptr_t at, void *hook, void **original) {
   struct aniketos_x64_atomic_patch patch;
   struct aniketos_x64_relocate_result moved;
-  if(!at) return "funcao nao encontrada";
-  if(at % ANIKETOS_X64_ATOMIC_PATCH_SIZE) return "funcao desalinhada";
-  if(make_writable(at, 32)) return "memoria protegida";
-  if(!memcmp((void *)at, "\xff\x25\0\0\0", 6)) return "ja alterada por outro app";
-  if(!aniketos_x64_build_atomic_patch(at, (const uint8_t *)at, (uintptr_t)hook, &patch)) return "salto";
+  if(!at) return "function not found";
+  if(at % ANIKETOS_X64_ATOMIC_PATCH_SIZE) return "function not aligned";
+  if(make_writable(at, 32)) return "protected memory";
+  if(!memcmp((void *)at, "\xff\x25\0\0\0", 6)) return "already changed by another app";
+  if(!aniketos_x64_build_atomic_patch(at, (const uint8_t *)at, (uintptr_t)hook, &patch)) return "jump";
   uint8_t *page = page_near(at);
-  if(!page) return "sem memoria por perto";
+  if(!page) return "no memory nearby";
   if(!aniketos_x64_relocate((const uint8_t *)at, at, page, (uintptr_t)page, JUMP, ANIKETOS_X64_TRAMPOLINE_CAPACITY, &moved)) {
     munmap(page, PAGE);
     return aniketos_x64_relocate_error_string(moved.error);
@@ -149,7 +149,7 @@ detour(uintptr_t at, void *hook, void **original) {
   if(done) return NULL;
   *original = NULL;
   munmap(page, PAGE);
-  return "mudou durante a troca";
+  return "changed during the swap";
 }
 
 #ifdef __PROSPERO__
@@ -228,7 +228,7 @@ find_class(const char *dll, const char *name) {
     const char *n = klass ? mono_class_get_name(klass) : NULL;
     if(n && !strcmp(n, name)) return klass;
   }
-  say('L', "%s em %s: nao encontrado (%d classes)", name, dll, rows);
+  say('L', "%s in %s: not found (%d classes)", name, dll, rows);
   return NULL;
 }
 
@@ -251,7 +251,7 @@ static int
 run(const char *what, Obj method, Obj object, void **args, Obj *result) {
   Obj exception = NULL, inner = NULL, r;
   if(!method) {
-    say('L', "%s: nao existe", what);
+    say('L', "%s: does not exist", what);
     return 0;
   }
   r = mono_runtime_invoke(method, object, args, &exception);
@@ -260,7 +260,7 @@ run(const char *what, Obj method, Obj object, void **args, Obj *result) {
   char text[600];
   Obj string = mono_object_to_string(exception, &inner);
   ascii(inner ? NULL : string, text, sizeof(text));
-  say('L', "%s: excecao %s", what, text);
+  say('L', "%s: exception %s", what, text);
   return 0;
 }
 
@@ -327,7 +327,7 @@ keep_playing(Obj box) {
     int has = property_of(mono_object_get_class(box), names[i]) != NULL, ok = has && set(box, names[i], &yes);
     if(said < 6) {
       said++;
-      say('L', "%s.%s: %s", mono_class_get_name(mono_object_get_class(box)), names[i], ok ? "ok" : has ? "falhou" : "nao existe");
+      say('L', "%s.%s: %s", mono_class_get_name(mono_object_get_class(box)), names[i], ok ? "ok" : has ? "failed" : "does not exist");
     }
   }
 }
@@ -345,7 +345,7 @@ load_hook(Obj uri, Obj action, Obj option) {
     if(o && ours) return load_original(ours, action, o);
   }
   static int said;
-  if(said < 10 && strstr(text, "verified")) said++, say('L', "icone pedido: %.300s", text);   /* (whether the tick after a name shows) */
+  if(said < 10 && strstr(text, "verified")) said++, say('L', "icon asked for: %.300s", text);   /* (whether the tick after a name shows) */
   return load_original(uri, action, option);
 }
 
@@ -380,7 +380,7 @@ hook(const char *dll, const char *klass, const char *name, int count, void *to, 
   kernel_set_ucred_authid(pid, 0x4800000000010003l);
   const char *why = detour(at, to, original);
   if(own) kernel_set_ucred_authid(pid, own);
-  say('L', "gancho %s.%s: %s", klass, name, why ? why : "ok");
+  say('L', "hook %s.%s: %s", klass, name, why ? why : "ok");
   return why ? -1 : 0;
 }
 
@@ -393,7 +393,7 @@ start_decoding(const char *path) {
   int readable = fd >= 0 && read(fd, &c, 1) == 1;
   if(fd >= 0) close(fd);
   if(!readable) {
-    say('L', "a tela inicial nao consegue ler %s", path);
+    say('L', "the home screen cannot read %s", path);
     return NULL;
   }
   Obj klass = find_class("Sce.PlayStation.PUI", "ImageBox"), o, box;
@@ -419,7 +419,7 @@ reload_pictures(int user) {
   Obj klass = find_class("Sce.Vsh.ShellUI.ProfileCache", "ProfileCacheManager"), manager = instance_of(klass);
   void *args[1] = {&user};
   int ok = manager && run("NotifyUpdateProfileCacheVersion", method_of(klass, "NotifyUpdateProfileCacheVersion", 1), manager, args, NULL);
-  if(!ok) say('L', "aviso de foto nova: falhou");
+  if(!ok) say('L', "new picture notice: failed");
 }
 
 static void
@@ -488,7 +488,7 @@ update_hook(Obj self) {
     json_parse = json ? mono_class_get_method_from_name(json, "Parse", 1) : NULL;
     on = options_class && !hook("Sce.PlayStation.PUI", "ImageAsset", "LoadAsync", 3, (void *)load_hook, (void **)&load_original);
     if(on) hook("ReactNative.PUI", "ReactImageBox", "set_Source", 1, (void *)source_hook, (void **)&source_original);
-    say(on ? 'P' : 'E', on ? "pronto" : "ImageAsset.LoadAsync");
+    say(on ? 'P' : 'E', on ? "ready" : "ImageAsset.LoadAsync");
   } else if(on && now % 15 == 0) {
     take_choices();
     follow_choices(now);
@@ -499,18 +499,18 @@ static const char *
 start(void) {
   pid_t pid = getpid();
   uint32_t kernel = 0, mono = 0;
-  if(kernel_dynlib_handle(pid, "libkernel_sys.sprx", &kernel) || kernel_dynlib_handle(pid, "libmonosgen-2.0.sprx", &mono)) return "bibliotecas";
+  if(kernel_dynlib_handle(pid, "libkernel_sys.sprx", &kernel) || kernel_dynlib_handle(pid, "libmonosgen-2.0.sprx", &mono)) return "libraries";
   p_mprotect = (int (*)(void *, size_t, int))kernel_dynlib_dlsym(-1, kernel, "sceKernelMprotect");
   int missing = 0;
 #define X(type, name, args) \
   if(!(name = (type (*) args)kernel_dynlib_dlsym(-1, mono, #name))) { \
-    say('L', "falta %s", #name); \
+    say('L', "missing %s", #name); \
     missing = 1; \
   }
   MONO(X)
 #undef X
-  if(missing) return "funcoes do Mono";
-  if(!(domain = mono_get_root_domain())) return "dominio do Mono";
+  if(missing) return "Mono functions";
+  if(!(domain = mono_get_root_domain())) return "Mono domain";
   mono_thread_attach(domain);
   return hook("Sce.PlayStation.PUI", "Application", "Update", 0, (void *)update_hook, (void **)&update_original) ? "Application.Update" : NULL;
 }
@@ -538,13 +538,13 @@ find_trophy_calls(void) {
                            (void **)&c->trophy_data, (void **)&c->unlock, (void **)&c->played5, (void **)&c->played4};
     uint32_t library = 0;
     int missing = kernel_dynlib_handle(pid, ps5 ? "libSceNpTrophy2.sprx" : "libSceNpTrophy.sprx", &library) != 0;
-    if(missing) say('L', "trofeus de PS%d: sem a biblioteca", ps5 ? 5 : 4);
+    if(missing) say('L', "PS%d trophies: no library", ps5 ? 5 : 4);
     for(int i = 0; i < 10 && !missing; i++) {
       if(!names[ps5][i]) continue;
       intptr_t at = kernel_dynlib_dlsym(-1, library, names[ps5][i]);
       if(at > 0) *to[i] = (void *)at;
       else {
-        say('L', "falta %s", names[ps5][i]);
+        say('L', "missing %s", names[ps5][i]);
         missing = 1;
       }
     }
@@ -556,7 +556,7 @@ find_trophy_calls(void) {
     for(int i = 0; i < 3 && !missing; i++) {
       intptr_t at = kernel_dynlib_dlsym(-1, library, pictures[i].name);
       if(at > 0) *pictures[i].to = (void *)at;
-      else say('L', "falta %s", pictures[i].name);
+      else say('L', "missing %s", pictures[i].name);
     }
   }
   if(own) kernel_set_ucred_authid(pid, own);
@@ -590,9 +590,9 @@ do_job(const char *text) {
   }
   find_trophy_calls();
   int picture = !strncmp(what, " I", 2);
-  if(!picture) say('L', "trofeus, pedido %s", text);
+  if(!picture) say('L', "trophies, request %s", text);
   trophy_job(what, &page);
-  if(!picture || (*page.text == '{' && refused++ < 10)) say('L', "trofeus, resposta de %zu bytes: %.120s%s%s", page.n, page.text, picture ? " a" : "", picture ? what : "");
+  if(!picture || (*page.text == '{' && refused++ < 10)) say('L', "trophies, answer of %zu bytes: %.120s%s%s", page.n, page.text, picture ? " a" : "", picture ? what : "");
   hurry = 100;
   struct sockaddr_in to = {.sin_family = AF_INET, .sin_port = htons((uint16_t)config.web), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
   struct timeval wait = {10, 0};
@@ -601,7 +601,7 @@ do_job(const char *text) {
   setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof(wait));
   setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof(wait));
   setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, &(int){1}, sizeof(int));   /* (it would end the home screen) */
-  if(connect(s, (struct sockaddr *)&to, sizeof(to)) || send_all(s, head, (size_t)n) || send_all(s, page.text, page.n)) say('L', "trofeus: resposta nao enviada");
+  if(connect(s, (struct sockaddr *)&to, sizeof(to)) || send_all(s, head, (size_t)n) || send_all(s, page.text, page.n)) say('L', "trophies: answer not sent");
   else while(recv(s, done, sizeof(done), 0) > 0);
   close(s);
 }
@@ -628,7 +628,7 @@ main(void) {
   line = socket(AF_INET, SOCK_DGRAM, 0);
   setsockopt(line, SOL_SOCKET, SO_RCVTIMEO, &half, sizeof(half));
   connect(line, (struct sockaddr *)&to, sizeof(to));
-  say('L', "modulo na tela inicial, processo %d", getpid());
+  say('L', "module in the home screen, process %d", getpid());
   pid_t pid = getpid();
   uint64_t own = kernel_get_ucred_authid(pid);
   kernel_set_ucred_authid(pid, 0x4800000000010003l);   /* looking up other libraries' functions needs it */

@@ -29,7 +29,7 @@ constexpr int kSendFlags = MSG_NOSIGNAL;
 #else
 constexpr int kSendFlags = 0;
 #endif
-constexpr const char *kGone = "O Veyra Manager parou de responder. Envie o VeyraManager.elf de novo.";
+constexpr const char *kGone = "Veyra Manager stopped answering. Send VeyraManager.elf again.";
 
 std::string about(int user, const Game &game)
 {
@@ -145,12 +145,12 @@ void Store::add(Job job)
 
 void Store::use(int user, const std::string &photo)
 {
-    add({{{"/api/usar?usuario=" + std::to_string(user) + "&foto=" + photo, ""}}, photo.empty() ? "A foto original voltou." : "Foto escolhida.", "", {}});
+    add({{{"/api/usar?usuario=" + std::to_string(user) + "&foto=" + photo, ""}}, photo.empty() ? "The original picture is back." : "Picture chosen.", "", {}});
 }
 
 void Store::icon(int user, const std::string &which)
 {
-    add({{{"/api/icone?usuario=" + std::to_string(user) + "&icone=" + which, ""}}, "Ícone mudado.", "", {}});
+    add({{{"/api/icone?usuario=" + std::to_string(user) + "&icone=" + which, ""}}, "Icon changed.", "", {}});
 }
 
 void Store::rename(int user, const std::string &name)
@@ -159,12 +159,12 @@ void Store::rename(int user, const std::string &name)
     std::string sent;
     for (const char c : name)
         (sent += '%') += {hex[static_cast<unsigned char>(c) >> 4], hex[static_cast<unsigned char>(c) & 15]};
-    add({{{"/api/nome?usuario=" + std::to_string(user) + "&nome=" + sent, ""}}, "Nome mudado.", "", {}});
+    add({{{"/api/nome?usuario=" + std::to_string(user) + "&nome=" + sent, ""}}, "Name changed.", "", {}});
 }
 
 void Store::remove(const std::string &photo)
 {
-    add({{{"/api/apagar?foto=" + photo, ""}}, "Foto apagada.", "", {}});
+    add({{{"/api/apagar?foto=" + photo, ""}}, "Picture deleted.", "", {}});
 }
 
 void Store::saves(int user)
@@ -174,8 +174,8 @@ void Store::saves(int user)
 
 void Store::copy(int from, const manager::User &to, const std::vector<Game> &games)
 {
-    Job job{{}, games.size() == 1 ? "Save copiado para " + to.name + "." : std::to_string(games.size()) + " jogos copiados para " + to.name + ".",
-            "Copiando para " + to.name, [this] { list(view()->saves_of); }}; // (from the giver's page, or from the receiver's)
+    Job job{{}, games.size() == 1 ? "Save copied to " + to.name + "." : std::to_string(games.size()) + " games copied to " + to.name + ".",
+            "Copying to " + to.name, [this] { list(view()->saves_of); }}; // (from the giver's page, or from the receiver's)
     for (const Game &g : games)
         job.steps.push_back({"/api/saves/copiar" + about(to.id, g) + "&de=" + std::to_string(from), games.size() == 1 ? "" : g.name});
     add(std::move(job));
@@ -183,7 +183,7 @@ void Store::copy(int from, const manager::User &to, const std::vector<Game> &gam
 
 void Store::undo(int user, const Game &game)
 {
-    add({{{"/api/saves/voltar" + about(user, game), ""}}, "O save de antes voltou.", "Voltando ao save de antes", [this, user] { list(user); }});
+    add({{{"/api/saves/voltar" + about(user, game), ""}}, "The previous save is back.", "Going back to the previous save", [this, user] { list(user); }});
 }
 
 void Store::usb()
@@ -199,7 +199,7 @@ void Store::watch(bool drive)
 void Store::backup(int user, const std::vector<Game> &games, bool look)
 {
     Job job{{{"/api/backup/novo?usuario=" + std::to_string(user) + (look ? "&perfil=1" : ""), ""}}, // (its answer says which backup the others go to)
-            look ? "Backup pronto no USB." : "Save guardado no USB.", "Fazendo backup", [this] { list_usb(); }};
+            look ? "USB backup ready." : "Save kept on the USB drive.", "Backing up", [this] { list_usb(); }};
     for (const Game &g : games)
         job.steps.push_back({"/api/backup/guardar" + about(user, g), look ? g.name : ""});
     add(std::move(job));
@@ -207,11 +207,11 @@ void Store::backup(int user, const std::vector<Game> &games, bool look)
 
 void Store::restore(int user, const Backup &from, const std::vector<Game> &games, bool look)
 {
-    Job job{{}, "Backup restaurado.", "Restaurando", [this, user] { list(user); }};
+    Job job{{}, "Backup restored.", "Restoring", [this, user] { list(user); }};
     for (const Game &g : games)
         job.steps.push_back({"/api/backup/restaurar" + about(user, g) + "&backup=" + from.id, look || games.size() > 1 ? g.name : ""});
     if (look)
-        job.steps.push_back({"/api/backup/perfil?usuario=" + std::to_string(user) + "&backup=" + from.id, "Foto, nome e ícone"});
+        job.steps.push_back({"/api/backup/perfil?usuario=" + std::to_string(user) + "&backup=" + from.id, "Picture, name and icon"});
     add(std::move(job));
 }
 
@@ -228,7 +228,7 @@ void Store::trophies(int user, const TrophySet &set)
 void Store::unlock(int user, const TrophySet &set, int trophy, const std::string &name)
 {
     add({{{"/api/trofeus/liberar" + about(user, set) + "&trofeu=" + std::to_string(trophy), ""}},
-         trophy < 0 ? "Todos os troféus de " + set.name + " foram desbloqueados." : "Troféu desbloqueado: " + name + ".", "Desbloqueando",
+         trophy < 0 ? "All trophies in " + set.name + " are unlocked." : "Trophy unlocked: " + name + ".", "Unlocking",
          [this, user, set] { list_trophies(user, set); }});
 }
 
@@ -392,8 +392,8 @@ void Store::work(const Job &job)
             change(
                 [&](View &v)
                 {
-                    v.busy = job.busy + (step.what.empty() ? "" : ": " + step.what + ", " + std::to_string(at) + " de " + std::to_string(games)) +
-                             "… Não feche o app nem desligue o PS5.";
+                    v.busy = job.busy + (step.what.empty() ? "" : ": " + step.what + ", " + std::to_string(at) + " of " + std::to_string(games)) +
+                             "… Don't close the app or turn off the PS5.";
                 });
         const auto answer = ask("POST", step.path + (backup.empty() ? "" : "&backup=" + backup));
         const auto said = answer ? themes::json::parse(answer->body) : std::nullopt;
@@ -417,8 +417,8 @@ void Store::work(const Job &job)
     if (stopped)
         text = first;
     else if (bad > 0)
-        text = std::to_string(games - bad) + " de " + std::to_string(games) + " deram certo. " + first +
-               (bad > 1 ? " Mais " + std::to_string(bad - 1) + (bad == 2 ? " também não deu." : " também não deram.") : "");
+        text = std::to_string(games - bad) + " of " + std::to_string(games) + " worked. " + first +
+               (bad > 1 ? " " + std::to_string(bad - 1) + " more failed too." : "");
     else if (text.empty())
         text = job.done;
     if (job.then)

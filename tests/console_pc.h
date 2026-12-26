@@ -1,6 +1,6 @@
 /* The console's side of servico.c on the PC, for test.py: files say what the home screen does.
    SPDX-License-Identifier: GPL-3.0-or-later */
-static void show(const char *text) { note("aviso: %s", text); }
+static void show(const char *text) { note("notice: %s", text); }
 static int enter(void) { return 0; }
 static void leave(void) {}
 static unsigned firmware(void) { return 0x1423; }

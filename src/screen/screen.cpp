@@ -38,7 +38,7 @@ const gfx::Color kPage = grey(0x000000), kPanel = grey(0x17171a), kPill = grey(0
 const gfx::Color kGrades[] = {grey(0xa9c4e8), grey(0xe0b13c), grey(0xb9bec6), grey(0xc07a45)}; // platinum, gold, silver, bronze
 const gfx::Color kGold = grey(0xe0b13c), kGoldLight = grey(0xffe7a3), kGoldDark = grey(0xb07a1c);
 
-constexpr const char *kIconNames[] = {"Nenhum", "Verificado"}, *kIconValues[] = {"", "verificado"};
+constexpr const char *kIconNames[] = {"None", "Verified"}, *kIconValues[] = {"", "verificado"};
 constexpr float kNoticeSeconds = 10.0f;
 constexpr std::size_t kMostName = 16; // bytes: the console's limit
 // The open profile's page: what can be changed, each on a card that shows how it is now.
@@ -165,21 +165,21 @@ std::string size_of(long long kib)
     if (kib < 1024)
         return std::to_string(kib) + " KB";
     const long long tenths = kib < 1024 * 1024 ? kib * 10 / 1024 : kib * 10 / 1024 / 1024;
-    return std::to_string(tenths / 10) + (tenths < 1000 && tenths % 10 != 0 ? "," + std::to_string(tenths % 10) : "") + (kib < 1024 * 1024 ? " MB" : " GB");
+    return std::to_string(tenths / 10) + (tenths < 1000 && tenths % 10 != 0 ? "." + std::to_string(tenths % 10) : "") + (kib < 1024 * 1024 ? " MB" : " GB");
 }
 
 std::string age_of(long long seconds)
 {
-    const auto say = [](long long n, const char *one, const char *more) { return "há " + std::to_string(n) + (n == 1 ? one : more); };
+    const auto say = [](long long n, const char *one, const char *more) { return std::to_string(n) + (n == 1 ? one : more) + " ago"; };
     if (seconds < 3600)
-        return "há pouco";
+        return "just now";
     if (seconds < 86400)
-        return say(seconds / 3600, " hora", " horas");
+        return say(seconds / 3600, " hour", " hours");
     if (seconds < 86400 * 60LL)
-        return say(seconds / 86400, " dia", " dias");
+        return say(seconds / 86400, " day", " days");
     if (seconds < 86400 * 730LL)
-        return say(seconds / (86400 * 30LL), " mês", " meses");
-    return say(seconds / (86400 * 365LL), " ano", " anos");
+        return say(seconds / (86400 * 30LL), " month", " months");
+    return say(seconds / (86400 * 365LL), " year", " years");
 }
 
 std::string count_of(long long n, const char *one, const char *more)
@@ -197,7 +197,7 @@ std::string games_of(const std::vector<manager::Game> &games)
     long long kib = 0;
     for (const manager::Game &g : games)
         kib += g.kib;
-    return count_of(static_cast<long long>(games.size()), " jogo", " jogos") + "  ·  " + size_of(kib);
+    return count_of(static_cast<long long>(games.size()), " game", " games") + "  ·  " + size_of(kib);
 }
 
 // As much of `text` as fits.
@@ -323,7 +323,7 @@ Screen::Screen(const ui::Fonts &fonts, manager::Store &store, const Pictures &pi
         {
             list.bordered_rect(box, 12.0f, kPanel, 2.0f, kLine);
             plus(list, box.cx(), box.cy() - 34.0f);
-            ui::paragraph(list, fonts_.semibold, "Enviar do celular", box.cx(), box.cy() + 52.0f, 26.0f, box.w - 40.0f, 34.0f, kInk, 2,
+            ui::paragraph(list, fonts_.semibold, "Send from phone", box.cx(), box.cy() + 52.0f, 26.0f, box.w - 40.0f, 34.0f, kInk, 2,
                           gfx::Align::center);
             return;
         }
@@ -343,9 +343,9 @@ Screen::Screen(const ui::Fonts &fonts, manager::Store &store, const Pictures &pi
             x += at.w + 8.0f;
         };
         if (const manager::User *u = user(); u != nullptr && u->photo == p.id)
-            tag("Em uso", true);
+            tag("In use", true);
         if (p.frames > 1)
-            tag("Animada", false);
+            tag("Animated", false);
     };
 
     games_.style = grid_.style;
@@ -366,7 +366,7 @@ Screen::Screen(const ui::Fonts &fonts, manager::Store &store, const Pictures &pi
             const gfx::Rect at{box.x + 12.0f, box.y + box.w - 60.0f, box.w - 24.0f, 48.0f};
             list.rounded_rect(at, 24.0f, gfx::mix(kPill, kInk, lit));
             face(list, *from, at.x + 24.0f, at.cy(), 38.0f);
-            const std::string words = coming(g) ? "Copiando…" : g.ps4 ? "Só em " + from->name : "Copiar de " + from->name;
+            const std::string words = coming(g) ? "Copying…" : g.ps4 ? "Only on " + from->name : "Copy from " + from->name;
             ui::text(list, fonts_.semibold, fit(fonts_, words, 20.0f, at.w - 70.0f), at.x + 52.0f, at.cy() + 7.0f, 20.0f, gfx::mix(kInk, kOnInk, lit));
         }
         ui::text(list, fonts_.semibold, fit(fonts_, g.name, 24.0f, box.w - 48.0f), box.x + 18.0f, box.y + box.w + 38.0f, 24.0f, kInk);
@@ -374,8 +374,8 @@ Screen::Screen(const ui::Fonts &fonts, manager::Store &store, const Pictures &pi
     };
 
     keyboard_.style.theme = theme();
-    keyboard_.style.space_label = "Espaço";
-    keyboard_.style.done_label = "Salvar";
+    keyboard_.style.space_label = "Space";
+    keyboard_.style.done_label = "Save";
     keyboard_.style.panel = false;
     keyboard_.style.bindings = ui::KeyboardBindings::standard();
     keyboard_.style.bindings.done = Action::menu;
@@ -1081,15 +1081,15 @@ void Screen::draw_profiles(gfx::DrawList &list, float time) const
     const float step = across == 4 ? 460.0f : (kRight - kLeft) / static_cast<float>(across), face_size = step * 0.7f, words = step > 300.0f ? 1.0f : 0.72f;
     if (count == 0)
     {
-        const char *head = view_->loading ? "Carregando…" : view_->service ? "Nenhum perfil encontrado" : "O Veyra Manager não está ligado";
-        const char *more = view_->loading || view_->service ? "" : "Envie o VeyraManager.elf para a porta 9021. É preciso enviar toda vez que o PS5 é ligado.";
+        const char *head = view_->loading ? "Loading…" : view_->service ? "No profiles found" : "Veyra Manager is not running";
+        const char *more = view_->loading || view_->service ? "" : "Send VeyraManager.elf to port 9021. It has to be sent every time the PS5 is turned on.";
         ui::text(list, fonts_.semibold, head, 960.0f, 510.0f, 38.0f, kInk, gfx::Align::center);
         ui::text(list, fonts_.regular, more, 960.0f, 566.0f, 26.0f, kSoft, gfx::Align::center);
         return;
     }
-    ui::text(list, fonts_.semibold, "Qual perfil você quer mudar?", 960.0f, 226.0f, 40.0f, kInk, gfx::Align::center);
+    ui::text(list, fonts_.semibold, "Which profile do you want to change?", 960.0f, 226.0f, 40.0f, kInk, gfx::Align::center);
     if (count > 1)
-        ui::text(list, fonts_.regular, std::to_string(count) + " perfis neste PS5", 960.0f, 268.0f, 26.0f, kQuiet, gfx::Align::center);
+        ui::text(list, fonts_.regular, std::to_string(count) + " profiles on this PS5", 960.0f, 268.0f, 26.0f, kQuiet, gfx::Align::center);
     float x = 960.0f - step * (count <= across ? static_cast<float>(count - 1) / 2.0f : static_cast<float>(focus_));
     for (int i = 0; i < count; ++i, x += step)
     {
@@ -1101,7 +1101,7 @@ void Screen::draw_profiles(gfx::DrawList &list, float time) const
         face(list, u, x, kMiddle, size);
         const float under = kMiddle + face_size / 2.0f;
         name(list, u, u.icon, x, under + 34.0f + 58.0f * words, 36.0f * words, true);
-        ui::text(list, fonts_.regular, original(u) ? "Original do PS5" : "Personalizado", x, under + 34.0f + 102.0f * words, 24.0f * std::max(words, 0.84f),
+        ui::text(list, fonts_.regular, original(u) ? "PS5 default" : "Customized", x, under + 34.0f + 102.0f * words, 24.0f * std::max(words, 0.84f),
                  kSoft, gfx::Align::center);
         list.pop_opacity();
         if (on)
@@ -1150,10 +1150,10 @@ void Screen::draw_trophy_card(gfx::DrawList &list, float time) const
     list.bordered_rect(b, 16.0f, kGold.with_alpha(0.0f), 2.0f, kGold.with_alpha(on ? 1.0f : 0.55f));
     if (on)
         focus_ring(list, b, 16.0f);
-    ui::text(list, fonts_.semibold, "Troféus", b.x + 30.0f, b.y + 48.0f, 27.0f, kInk);
+    ui::text(list, fonts_.semibold, "Trophies", b.x + 30.0f, b.y + 48.0f, 27.0f, kInk);
     chevron(list, b.x + b.w - 38.0f, b.y + 39.0f, 1.0f, on ? kInk : kGold);
     if (sets > 0)
-        ui::text(list, fonts_.regular, count_of(static_cast<long long>(sets), " jogo", " jogos"), b.x + b.w - 58.0f, b.y + 48.0f, 23.0f, kGoldLight, gfx::Align::right);
+        ui::text(list, fonts_.regular, count_of(static_cast<long long>(sets), " game", " games"), b.x + b.w - 58.0f, b.y + 48.0f, 23.0f, kGoldLight, gfx::Align::right);
 
     // The ring and the cup.
     list.ring(cx, cy, 94.0f, 9.0f, kGold.with_alpha(0.2f));
@@ -1177,15 +1177,15 @@ void Screen::draw_trophy_card(gfx::DrawList &list, float time) const
     if (sets == 0)
     {
         const bool looking = !known && asked_ == who_ && view_->sets_of != who_;
-        ui::text(list, fonts_.semibold, known ? "Nenhum ainda" : looking ? "Procurando…" : "Suas conquistas", x, b.y + 142.0f, 32.0f, kInk);
-        ui::paragraph(list, fonts_.regular, known ? "Um jogo aparece aqui depois de aberto neste perfil." : "Veja os troféus de cada jogo e desbloqueie os que faltam.", x, b.y + 182.0f,
+        ui::text(list, fonts_.semibold, known ? "None yet" : looking ? "Looking…" : "Your achievements", x, b.y + 142.0f, 32.0f, kInk);
+        ui::paragraph(list, fonts_.regular, known ? "A game shows up here once it has been opened on this profile." : "See each game's trophies and unlock the missing ones.", x, b.y + 182.0f,
                       23.0f, width, 32.0f, kSoft, 3);
         return;
     }
     const float after = x + ui::text(list, fonts_.semibold, std::to_string(earned), x, b.y + 128.0f, 58.0f, kInk) + 14.0f;
-    ui::text(list, fonts_.regular, total > 0 ? "de " + std::to_string(total) : earned == 1 ? "troféu" : "troféus", after, b.y + 128.0f, 26.0f, kSoft);
+    ui::text(list, fonts_.regular, total > 0 ? "of " + std::to_string(total) : earned == 1 ? "trophy" : "trophies", after, b.y + 128.0f, 26.0f, kSoft);
     if (total > 0)
-        ui::text(list, fonts_.semibold, std::to_string(static_cast<int>(part * 100.0f)) + "% desbloqueado", x, b.y + 166.0f, 23.0f, kGold);
+        ui::text(list, fonts_.semibold, std::to_string(static_cast<int>(part * 100.0f)) + "% unlocked", x, b.y + 166.0f, 23.0f, kGold);
     constexpr float kArt = 62.0f;
     for (std::size_t i = 0; i < sets && i < kSets; ++i) // each with how much of it is done
     {
@@ -1210,7 +1210,7 @@ void Screen::draw_profile(gfx::DrawList &list, const manager::User &u, float tim
         list.gradient_rect(all, 0.0f, kPage.with_alpha(0.35f), kPage);
         list.gradient_rect_h(all, 0.0f, kPage.with_alpha(0.0f), kPage.with_alpha(0.8f));
     }
-    back(list, fonts_, "Perfis");
+    back(list, fonts_, "Profiles");
 
     // Who it is.
     constexpr float kMiddle = 300.0f, kFace = 380.0f;
@@ -1223,16 +1223,16 @@ void Screen::draw_profile(gfx::DrawList &list, const manager::User &u, float tim
     const float size = std::min(56.0f, 56.0f * 480.0f / std::max(1.0f, fonts_.semibold.measure(u.name, 56.0f) + (u.icon ? 66.0f : 0.0f)));
     name(list, u, u.icon, kMiddle, 684.0f, size, true);
     if (!u.before.empty())
-        ui::text(list, fonts_.regular, "Antes: " + u.before, kMiddle, 728.0f, 24.0f, kQuiet, gfx::Align::center);
+        ui::text(list, fonts_.regular, "Before: " + u.before, kMiddle, 728.0f, 24.0f, kQuiet, gfx::Align::center);
     std::vector<const char *> tags;
     if (!u.photo.empty())
-        tags.push_back(frames > 1 ? "Foto animada" : "Foto trocada");
+        tags.push_back(frames > 1 ? "Animated picture" : "Picture changed");
     if (!u.before.empty())
-        tags.push_back("Nome trocado");
+        tags.push_back("Name changed");
     if (u.icon)
         tags.push_back(kIconNames[u.icon]);
     if (tags.empty())
-        tags.push_back("Original do PS5");
+        tags.push_back("PS5 default");
     // Two to a line.
     for (std::size_t i = 0; i < tags.size(); i += 2)
     {
@@ -1253,7 +1253,7 @@ void Screen::draw_profile(gfx::DrawList &list, const manager::User &u, float tim
 
     // The photo, and the newest others there are to choose from.
     const std::size_t photos = view_->photos.size();
-    card(list, kPhoto, "Foto", photos == 0 ? "Enviar do celular" : std::to_string(photos) + (photos == 1 ? " foto" : " fotos"));
+    card(list, kPhoto, "Picture", photos == 0 ? "Send from phone" : std::to_string(photos) + (photos == 1 ? " picture" : " pictures"));
     const gfx::Rect &p = kCards[kPhoto];
     face(list, u, p.x + 130.0f, p.y + 196.0f, 196.0f);
     float x = p.x + 256.0f;
@@ -1269,13 +1269,13 @@ void Screen::draw_profile(gfx::DrawList &list, const manager::User &u, float tim
             list.image(art.texture, at, ui::cover_uv(gfx::kFullUv, art.aspect, at), kWhite, 14.0f);
     }
     if (shown == 0)
-        ui::paragraph(list, fonts_.regular, "Use uma foto sua. GIF e PNG animado se mexem.", x, p.y + 186.0f, 24.0f, p.w - 290.0f, 34.0f, kSoft, 3);
+        ui::paragraph(list, fonts_.regular, "Use a picture of your own. GIFs and animated PNGs move.", x, p.y + 186.0f, 24.0f, p.w - 290.0f, 34.0f, kSoft, 3);
 
-    card(list, kName, "Nome", u.before.empty() ? "Original" : "Trocado");
+    card(list, kName, "Name", u.before.empty() ? "Original" : "Changed");
     const gfx::Rect &n = kCards[kName];
     ui::text(list, fonts_.semibold, fit(fonts_, u.name, 38.0f, n.w - 90.0f), n.x + 30.0f, n.y + 112.0f, 38.0f, kInk);
 
-    card(list, kIcon, "Ícone após o nome", kIconNames[u.icon]);
+    card(list, kIcon, "Icon after the name", kIconNames[u.icon]);
     const gfx::Rect &c = kCards[kIcon];
     for (int i = 0; i < 2; ++i) // the two there are; the one in use is lit
     {
@@ -1297,11 +1297,11 @@ void Screen::draw_profile(gfx::DrawList &list, const manager::User &u, float tim
     const bool known = view_->saves_of == who_;
     const bool none = known && view_->games.empty(); // then what the others have is shown
     const int games = none ? tiles() : known ? static_cast<int>(view_->games.size()) : 0;
-    card(list, kSaves, "Saves", games == 0 ? "" : none ? "Copiar de outro perfil" : games_of(view_->games));
+    card(list, kSaves, "Saves", games == 0 ? "" : none ? "Copy from another profile" : games_of(view_->games));
     const gfx::Rect &s = kCards[kSaves];
     constexpr float kArt = 171.0f, kStep = kArt + 19.0f;
     if (games == 0)
-        ui::text(list, fonts_.regular, known ? "Este perfil ainda não tem saves" : "Procurando os saves…", s.cx(), s.cy() + 28.0f, 25.0f, kSoft, gfx::Align::center);
+        ui::text(list, fonts_.regular, known ? "This profile has no saves yet" : "Looking for saves…", s.cx(), s.cy() + 28.0f, 25.0f, kSoft, gfx::Align::center);
     for (int i = 0; i < std::min(games, kCovers); ++i)
     {
         const gfx::Rect at{s.x + 30.0f + kStep * static_cast<float>(i), s.y + 94.0f, kArt, kArt};
@@ -1323,32 +1323,32 @@ void Screen::draw_profile(gfx::DrawList &list, const manager::User &u, float tim
     {
         const float left = s.x + 30.0f + kStep + 5.0f, width = s.x + s.w - 30.0f - left;
         const manager::User *from = user(tile(0)->owner);
-        ui::text(list, fonts_.regular, from != nullptr ? "Save de " + from->name : "Último jogo", left, s.y + 146.0f, 22.0f, kQuiet);
+        ui::text(list, fonts_.regular, from != nullptr ? from->name + "'s save" : "Last game", left, s.y + 146.0f, 22.0f, kQuiet);
         ui::text(list, fonts_.semibold, fit(fonts_, tile(0)->name, 30.0f, width), left, s.y + 186.0f, 30.0f, kInk);
-        ui::text(list, fonts_.regular, "Salvo " + age_of(tile(0)->age), left, s.y + 222.0f, 23.0f, kSoft);
+        ui::text(list, fonts_.regular, "Saved " + age_of(tile(0)->age), left, s.y + 222.0f, 23.0f, kSoft);
     }
 
     draw_trophy_card(list, time);
-    card(list, kBackup, "Backup no USB", "");
-    card(list, kOriginal, "Voltar ao original", "", !original(u));
+    card(list, kBackup, "USB backup", "");
+    card(list, kOriginal, "Restore original", "", !original(u));
 }
 
 void Screen::draw_photos(gfx::DrawList &list, const manager::User &u, float time) const
 {
     const std::size_t count = view_->photos.size();
     back(list, fonts_, u.name);
-    title(list, fonts_, "Escolha a foto", count == 0 ? "" : std::to_string(count) + (count == 1 ? " foto" : " fotos"));
+    title(list, fonts_, "Choose the picture", count == 0 ? "" : std::to_string(count) + (count == 1 ? " picture" : " pictures"));
     ui::Canvas canvas{list, fonts_, 0, time};
     grid_.draw(canvas);
 }
 
 void Screen::draw_phone(gfx::DrawList &list) const
 {
-    back(list, fonts_, "Escolha a foto");
-    title(list, fonts_, "Enviar do celular");
-    const std::string address = view_->address.empty() ? "O PS5 está sem rede" : view_->address;
-    const char *const steps[] = {"Conecte o celular ao mesmo Wi-Fi do PS5.", "Aponte a câmera para o código, ou digite no navegador:",
-                                 "Escolha a foto. Ela aparece aqui na TV sozinha."};
+    back(list, fonts_, "Choose the picture");
+    title(list, fonts_, "Send from phone");
+    const std::string address = view_->address.empty() ? "The PS5 has no network" : view_->address;
+    const char *const steps[] = {"Connect your phone to the same Wi-Fi as the PS5.", "Point the camera at the code, or type this in the browser:",
+                                 "Choose the picture. It shows up here on the TV by itself."};
     float y = 346.0f;
     for (int i = 0; i < 3; ++i, y += 92.0f)
     {
@@ -1363,22 +1363,22 @@ void Screen::draw_phone(gfx::DrawList &list) const
     }
     if (!view_->address.empty())
         qr_code(list, view_->address, 1350.0f, 300.0f, 500.0f);
-    ui::text(list, fonts_.regular, "Esperando uma foto…", kLeft + 56.0f, y + 24.0f, 26.0f, kSoft);
-    ui::text(list, fonts_.regular, "GIF e PNG animado se mexem. Um computador na mesma rede também serve.", kLeft + 56.0f, y + 66.0f, 24.0f, kQuiet);
+    ui::text(list, fonts_.regular, "Waiting for a picture…", kLeft + 56.0f, y + 24.0f, 26.0f, kSoft);
+    ui::text(list, fonts_.regular, "GIFs and animated PNGs move. A computer on the same network works too.", kLeft + 56.0f, y + 66.0f, 24.0f, kQuiet);
 }
 
 void Screen::draw_name(gfx::DrawList &list, const manager::User &u, float time) const
 {
     back(list, fonts_, u.name);
-    title(list, fonts_, "Nome do usuário");
+    title(list, fonts_, "User name");
     const gfx::Rect field{kLeft, 256.0f, kRight - kLeft, 104.0f};
     list.bordered_rect(field, 12.0f, kPanel, 2.0f, kInk);
     const float end = field.x + 34.0f + ui::text(list, fonts_.semibold, typed_, field.x + 34.0f, field.cy() + 16.0f, 46.0f, kInk);
     if (static_cast<int>(time * 2.0f) % 2 == 0)
         list.rounded_rect({end + 6.0f, field.cy() - 26.0f, 3.0f, 52.0f}, 1.5f, kInk);
-    ui::text(list, fonts_.regular, std::to_string(typed_.size()) + " de " + std::to_string(kMostName), field.x + field.w - 34.0f, field.cy() + 9.0f, 25.0f,
+    ui::text(list, fonts_.regular, std::to_string(typed_.size()) + " of " + std::to_string(kMostName), field.x + field.w - 34.0f, field.cy() + 9.0f, 25.0f,
              kQuiet, gfx::Align::right);
-    ui::text(list, fonts_.regular, "Muda só o nome neste PS5, não o ID da PSN. Letras com acento contam como 2.", kLeft, 400.0f, 23.0f, kQuiet);
+    ui::text(list, fonts_.regular, "Only changes the name on this PS5, not the PSN ID. Accented letters count as 2.", kLeft, 400.0f, 23.0f, kQuiet);
     ui::Canvas canvas{list, fonts_, 0, time};
     keyboard_.draw(canvas);
 }
@@ -1386,12 +1386,12 @@ void Screen::draw_name(gfx::DrawList &list, const manager::User &u, float time) 
 void Screen::draw_icons(gfx::DrawList &list, const manager::User &u) const
 {
     back(list, fonts_, u.name);
-    title(list, fonts_, "Ícone após o nome");
+    title(list, fonts_, "Icon after the name");
     const gfx::Rect show{kLeft, 268.0f, kRight - kLeft, 190.0f}; // the one the controller is on, tried at once
     list.rounded_rect(show, 14.0f, kPanel);
     face(list, u, show.x + 116.0f, show.cy(), 128.0f);
     name(list, u, focus_, show.x + 212.0f, show.cy() + 20.0f, 56.0f);
-    ui::text(list, fonts_.regular, "Prévia", show.x + show.w - 40.0f, show.cy() + 9.0f, 25.0f, kQuiet, gfx::Align::right);
+    ui::text(list, fonts_.regular, "Preview", show.x + show.w - 40.0f, show.cy() + 9.0f, 25.0f, kQuiet, gfx::Align::right);
     for (int i = 0; i < 2; ++i)
     {
         const float width = (kRight - kLeft - 30.0f) / 2.0f;
@@ -1405,13 +1405,13 @@ void Screen::draw_icons(gfx::DrawList &list, const manager::User &u) const
         }
         else
             list.image(verified_, {cx - 46.0f, cy - 46.0f, 92.0f, 92.0f}, gfx::kFullUv, kWhite);
-        const std::string label = std::string(kIconNames[i]) + (i == u.icon ? "  ·  em uso" : "");
+        const std::string label = std::string(kIconNames[i]) + (i == u.icon ? "  ·  in use" : "");
         ui::text(list, fonts_.regular, label, cx, box.y + box.h - 36.0f, 26.0f, i == focus_ ? kInk : kSoft, gfx::Align::center);
         if (i == focus_)
             focus_ring(list, box, 12.0f);
     }
     ui::paragraph(list, fonts_.regular,
-                  "Só muda o visual, neste PS5, e só neste perfil. O ícone aparece ao lado do nome na troca de usuário.",
+                  "Only changes how it looks, on this PS5 and on this profile. The icon shows next to the name on the user switching screen.",
                   kLeft, 808.0f, 24.0f, kRight - kLeft, 36.0f, kQuiet, 2);
 }
 
@@ -1433,19 +1433,19 @@ void Screen::draw_saves(gfx::DrawList &list, const manager::User &u, float time)
     const bool known = view_->saves_of == who_;
     const std::size_t count = known ? view_->games.size() : 0;
     back(list, fonts_, u.name);
-    title(list, fonts_, "Saves", count > 0 ? count_of(static_cast<long long>(count), " jogo", " jogos") : tiles() > 0 ? "nenhum neste perfil ainda" : "");
+    title(list, fonts_, "Saves", count > 0 ? count_of(static_cast<long long>(count), " game", " games") : tiles() > 0 ? "none on this profile yet" : "");
     if (const manager::Game *g = tile(games_.focus()); g != nullptr && user(g->owner) != nullptr) // what the button does: from whom, to whom
     {
         const manager::User &from = *user(g->owner);
         face(list, from, kRight - 122.0f, 212.0f, 52.0f);
         chevron(list, kRight - 78.0f, 212.0f, 1.0f, g->ps4 ? kQuiet : kInk);
         face(list, u, kRight - 26.0f, 212.0f, 52.0f);
-        ui::text(list, fonts_.regular, g->ps4 ? "Jogo de PS4: " + u.name + " precisa salvar uma vez nele antes" : "Copiar save de " + from.name + " para " + u.name, kRight - 168.0f, 221.0f,
+        ui::text(list, fonts_.regular, g->ps4 ? "PS4 game: " + u.name + " has to save in it once first" : "Copy save from " + from.name + " to " + u.name, kRight - 168.0f, 221.0f,
                  26.0f, g->ps4 ? kSoft : kInk, gfx::Align::right);
     }
     if (tiles() == 0)
     {
-        ui::text(list, fonts_.semibold, known ? "Este perfil ainda não tem saves" : "Procurando os saves…", 960.0f, 560.0f, 36.0f, kInk, gfx::Align::center);
+        ui::text(list, fonts_.semibold, known ? "This profile has no saves yet" : "Looking for saves…", 960.0f, 560.0f, 36.0f, kInk, gfx::Align::center);
         return;
     }
     ui::Canvas canvas{list, fonts_, 0, time};
@@ -1455,14 +1455,14 @@ void Screen::draw_saves(gfx::DrawList &list, const manager::User &u, float time)
 void Screen::draw_game(gfx::DrawList &list, const manager::User &u, const manager::Game &g) const
 {
     constexpr float kArt = 520.0f, kX = kLeft + kArt + 72.0f;
-    back(list, fonts_, "Saves de " + u.name);
+    back(list, fonts_, u.name + "'s saves");
     cover(list, g, {kLeft, 212.0f, kArt, kArt});
     float y = ui::paragraph(list, fonts_.semibold, g.name, kX, 262.0f, 46.0f, kRight - kX, 58.0f, kInk, 2);
-    ui::text(list, fonts_.regular, saves_of(g.parts) + "  ·  " + size_of(g.kib) + "  ·  salvo " + age_of(g.age), kX, y += 4.0f, 26.0f, kSoft);
+    ui::text(list, fonts_.regular, saves_of(g.parts) + "  ·  " + size_of(g.kib) + "  ·  saved " + age_of(g.age), kX, y += 4.0f, 26.0f, kSoft);
     y += 56.0f;
     for (std::size_t i = 0; i < g.items.size() && i < 4; ++i, y += 38.0f)
         ui::text(list, fonts_.regular, fit(fonts_, g.items[i], 24.0f, kRight - kX), kX, y, 24.0f, kQuiet);
-    const char *const labels[] = {"Copiar para outro perfil", "Fazer backup no USB", "Voltar ao save de antes"};
+    const char *const labels[] = {"Copy to another profile", "Back up to USB", "Go back to the previous save"};
     const bool can[] = {view_->users.size() > 1, true, g.undo};
     for (int i = 0; i < 3; ++i)
     {
@@ -1476,9 +1476,9 @@ void Screen::draw_game(gfx::DrawList &list, const manager::User &u, const manage
     }
     if (focus_ > 0)
         ui::paragraph(list, fonts_.regular,
-                      focus_ == 1 ? "Guarda este save no USB conectado ao PS5. Para restaurar, abra Backup no USB no perfil."
-                      : g.undo    ? "Desfaz a última cópia que este perfil recebeu neste jogo."
-                                  : "Só dá para usar depois que este perfil recebe uma cópia.",
+                      focus_ == 1 ? "Keeps this save on the USB drive connected to the PS5. To restore it, open USB backup on the profile."
+                      : g.undo    ? "Undoes the last copy this profile received in this game."
+                                  : "Only available after this profile receives a copy.",
                       kX, 868.0f,
                       24.0f, kRight - kX, 34.0f, kQuiet, 2);
 }
@@ -1539,7 +1539,7 @@ void Screen::draw_set(gfx::DrawList &list, const manager::TrophySet &s) const
     float y = box.y + box.h + 62.0f;
     const float part = s.total > 0 ? std::clamp(static_cast<float>(s.earned) / static_cast<float>(s.total), 0.0f, 1.0f) : 0.0f;
     ui::text(list, fonts_.semibold, std::to_string(static_cast<int>(part * 100.0f)) + "%", kX, y, 44.0f, s.earned > 0 ? kDone : kSoft);
-    ui::text(list, fonts_.regular, std::to_string(s.earned) + " de " + std::to_string(s.total) + (s.earned == 1 ? " desbloqueado" : " desbloqueados"), kRight, y - 4.0f, 24.0f, kSoft, gfx::Align::right);
+    ui::text(list, fonts_.regular, std::to_string(s.earned) + " of " + std::to_string(s.total) + " unlocked", kRight, y - 4.0f, 24.0f, kSoft, gfx::Align::right);
     list.rounded_rect({kX, y + 22.0f, kWide, 12.0f}, 6.0f, kPill);
     if (part > 0.0f)
         list.rounded_rect({kX, y + 22.0f, std::max(12.0f, kWide * part), 12.0f}, 6.0f, kDone);
@@ -1562,15 +1562,15 @@ void Screen::draw_receiver(gfx::DrawList &list, const manager::User &u) const
 {
     const auto people = others();
     const manager::Game *g = all_ ? nullptr : game();
-    back(list, fonts_, g == nullptr ? "Saves de " + u.name : g->name);
-    title(list, fonts_, g == nullptr ? "Copiar todos os saves para qual perfil?" : "Copiar para qual perfil?");
+    back(list, fonts_, g == nullptr ? u.name + "'s saves" : g->name);
+    title(list, fonts_, g == nullptr ? "Copy all saves to which profile?" : "Copy to which profile?");
     rows(list, static_cast<int>(people.size()), 1100.0f,
          [&](int i, const gfx::Rect &row, bool on)
          {
              const manager::User &to = *people[static_cast<std::size_t>(i)];
              face(list, to, row.x + 58.0f, row.cy(), 66.0f);
              const bool has = g != nullptr && std::find(g->others.begin(), g->others.end(), to.id) != g->others.end();
-             words(list, row, on, 112.0f, to.name, "", g == nullptr ? games_of(given(to.id)) : has ? "Já tem save deste jogo" : "Ainda não tem save");
+             words(list, row, on, 112.0f, to.name, "", g == nullptr ? games_of(given(to.id)) : has ? "Already has a save for this game" : "No save yet");
          });
     if (g != nullptr)
         cover(list, *g, {1340.0f, 268.0f, 420.0f, 420.0f});
@@ -1579,12 +1579,12 @@ void Screen::draw_receiver(gfx::DrawList &list, const manager::User &u) const
 void Screen::draw_backups(gfx::DrawList &list, const manager::User &u) const
 {
     back(list, fonts_, u.name);
-    title(list, fonts_, "Backup no USB", view_->usb ? size_of(view_->usb_free) + " livres" : "");
+    title(list, fonts_, "USB backup", view_->usb ? size_of(view_->usb_free) + " free" : "");
     if (!view_->usb)
     {
-        ui::text(list, fonts_.semibold, view_->usb_known ? "Conecte um USB ao PS5" : "Procurando o USB…", 960.0f, 530.0f, 38.0f, kInk, gfx::Align::center);
+        ui::text(list, fonts_.semibold, view_->usb_known ? "Connect a USB drive to the PS5" : "Looking for the USB drive…", 960.0f, 530.0f, 38.0f, kInk, gfx::Align::center);
         if (view_->usb_known)
-            ui::text(list, fonts_.regular, "Pen drive ou HD em exFAT ou FAT32. Ele aparece aqui sozinho.", 960.0f, 584.0f, 26.0f, kSoft, gfx::Align::center);
+            ui::text(list, fonts_.regular, "Flash drive or hard drive in exFAT or FAT32. It shows up here by itself.", 960.0f, 584.0f, 26.0f, kSoft, gfx::Align::center);
         return;
     }
     const auto all = backups();
@@ -1593,22 +1593,22 @@ void Screen::draw_backups(gfx::DrawList &list, const manager::User &u) const
          [&](int i, const gfx::Rect &row, bool on)
          {
              if (i == 0)
-                 return words(list, row, on, 32.0f, "Fazer backup agora", "Foto, nome, ícone e saves de " + u.name, known ? games_of(view_->games) : "Procurando os saves…");
+                 return words(list, row, on, 32.0f, "Back up now", u.name + "'s picture, name, icon and saves", known ? games_of(view_->games) : "Looking for saves…");
              const manager::Backup &b = *all[static_cast<std::size_t>(i - 1)];
-             words(list, row, on, 32.0f, "Backup de " + b.owner + ", " + age_of(b.age), b.look ? "Perfil inteiro" : b.games.empty() ? "" : b.games[0].name, games_of(b.games));
+             words(list, row, on, 32.0f, b.owner + "'s backup" + ", " + age_of(b.age), b.look ? "Whole profile" : b.games.empty() ? "" : b.games[0].name, games_of(b.games));
          });
-    ui::paragraph(list, fonts_.regular, "Os backups ficam na pasta VeyraManager do USB. Abra um para restaurar.", 1350.0f, 300.0f, 24.0f, kRight - 1350.0f, 36.0f, kQuiet, 4);
+    ui::paragraph(list, fonts_.regular, "Backups are kept in the VeyraManager folder on the USB drive. Open one to restore it.", 1350.0f, 300.0f, 24.0f, kRight - 1350.0f, 36.0f, kQuiet, 4);
 }
 
 void Screen::draw_restore(gfx::DrawList &list, const manager::Backup &b) const
 {
-    back(list, fonts_, "Backup no USB");
-    title(list, fonts_, "Backup de " + b.owner, age_of(b.age));
+    back(list, fonts_, "USB backup");
+    title(list, fonts_, b.owner + "'s backup", age_of(b.age));
     rows(list, static_cast<int>(b.games.size()) + 1, 1240.0f,
          [&](int i, const gfx::Rect &row, bool on)
          {
              if (i == 0)
-                 return words(list, row, on, 32.0f, "Restaurar tudo", b.look ? "Foto, nome, ícone e todos os saves" : "Todos os saves deste backup", games_of(b.games));
+                 return words(list, row, on, 32.0f, "Restore everything", b.look ? "Picture, name, icon and all saves" : "All the saves in this backup", games_of(b.games));
              const manager::Game &g = b.games[static_cast<std::size_t>(i - 1)];
              const gfx::Rect at{row.x + 14.0f, row.y + 11.0f, 72.0f, 72.0f};
              const gfx::Artwork art = pictures_.get(id_of(cover_path(g)));
@@ -1624,13 +1624,13 @@ void Screen::draw_sets(gfx::DrawList &list, const manager::User &u) const
     const bool known = view_->sets_of == who_;
     const auto &sets = view_->sets;
     back(list, fonts_, u.name);
-    title(list, fonts_, "Troféus", known && !sets.empty() ? count_of(static_cast<long long>(sets.size()), " jogo", " jogos") : "");
+    title(list, fonts_, "Trophies", known && !sets.empty() ? count_of(static_cast<long long>(sets.size()), " game", " games") : "");
     if (!known || sets.empty())
     {
         const bool trouble = known && !view_->trophies_why.empty();
-        ui::text(list, fonts_.semibold, !known ? "Procurando os troféus…" : trouble ? "Não consegui abrir os troféus" : "Este perfil ainda não tem troféus", 960.0f, 530.0f, 38.0f, kInk,
+        ui::text(list, fonts_.semibold, !known ? "Looking for trophies…" : trouble ? "Couldn't open the trophies" : "This profile has no trophies yet", 960.0f, 530.0f, 38.0f, kInk,
                  gfx::Align::center);
-        ui::paragraph(list, fonts_.regular, !known ? "" : trouble ? view_->trophies_why : "Um jogo só aparece aqui depois de aberto uma vez neste perfil.", 960.0f, 584.0f, 26.0f, 1200.0f,
+        ui::paragraph(list, fonts_.regular, !known ? "" : trouble ? view_->trophies_why : "A game only shows up here after it has been opened once on this profile.", 960.0f, 584.0f, 26.0f, 1200.0f,
                       38.0f, kSoft, 3, gfx::Align::center);
         return;
     }
@@ -1643,18 +1643,18 @@ void Screen::draw_sets(gfx::DrawList &list, const manager::User &u) const
              const gfx::Rect at{row.x + 14.0f, row.cy() - 35.0f, 70.0f, 70.0f};
              if (!picture(list, manager::icon_path(who_, s, -1), at, 8.0f))
                  list.rounded_rect(at, 8.0f, kEdge);
-             words(list, row, on, 108.0f, s.name.empty() ? s.id : s.name, s.ps5 ? "PS5" : "PS4", std::to_string(s.earned) + " de " + std::to_string(s.total));
+             words(list, row, on, 108.0f, s.name.empty() ? s.id : s.name, s.ps5 ? "PS5" : "PS4", std::to_string(s.earned) + " of " + std::to_string(s.total));
          });
 }
 
 void Screen::draw_trophies(gfx::DrawList &list, const manager::TrophySet &s) const
 {
-    static constexpr const char *kNames[] = {"Platina", "Ouro", "Prata", "Bronze"};
+    static constexpr const char *kNames[] = {"Platinum", "Gold", "Silver", "Bronze"};
     const bool known = view_->trophies_of == set_;
-    back(list, fonts_, "Troféus");
-    title(list, fonts_, s.name.empty() ? s.id : fit(fonts_, s.name, 40.0f, 1300.0f), std::to_string(s.earned) + " de " + std::to_string(s.total));
+    back(list, fonts_, "Trophies");
+    title(list, fonts_, s.name.empty() ? s.id : fit(fonts_, s.name, 40.0f, 1300.0f), std::to_string(s.earned) + " of " + std::to_string(s.total));
     if (!known || view_->trophies.empty())
-        return void(ui::paragraph(list, fonts_.regular, !known ? "Procurando os troféus…" : !view_->trophies_why.empty() ? view_->trophies_why : "Este jogo não tem troféus.", 960.0f,
+        return void(ui::paragraph(list, fonts_.regular, !known ? "Looking for trophies…" : !view_->trophies_why.empty() ? view_->trophies_why : "This game has no trophies.", 960.0f,
                                   560.0f, 30.0f, 1200.0f, 42.0f, kSoft, 3, gfx::Align::center));
     draw_set(list, s);
     rows(list, static_cast<int>(view_->trophies.size()), kBeside,
@@ -1672,7 +1672,7 @@ void Screen::draw_trophies(gfx::DrawList &list, const manager::TrophySet &s) con
                  list.push_opacity(0.6f);
              const bool drawn = pictures_.get(id_of(manager::grade_path(grade + 1))).status == gfx::ArtworkStatus::ready; // (else its kind in words)
              words(list, {row.x, row.y, row.w - 108.0f, row.h}, on, 108.0f, t.name, t.about,
-                   std::string(t.hidden ? "Oculto  ·  " : "") + (drawn ? "" : std::string(kNames[grade]) + "  ·  ") + (t.earned ? "Desbloqueado" : "Bloqueado"), t.earned ? &done : nullptr);
+                   std::string(t.hidden ? "Hidden  ·  " : "") + (drawn ? "" : std::string(kNames[grade]) + "  ·  ") + (t.earned ? "Unlocked" : "Locked"), t.earned ? &done : nullptr);
              this->grade(list, grade + 1, row.x + row.w - 104.0f, row.cy(), 44.0f);
              const float x = row.x + row.w - 50.0f, y = row.cy();
              if (t.earned) // a tick, else an empty ring
@@ -1692,28 +1692,28 @@ void Screen::draw_question(gfx::DrawList &list, const manager::User &u) const
 {
     const manager::Game *g = game();
     const bool removing = question_ == Question::remove;
-    std::string head = "Voltar ao original em " + u.name + "?", label = "Voltar ao original",
-                text = "A foto, o nome e o ícone deste perfil voltam a ser os de antes. Suas fotos continuam guardadas aqui.";
+    std::string head = "Restore " + u.name + "'s original look?", label = "Restore original",
+                text = "This profile's picture, name and icon go back to what they were. Your pictures stay here.";
     if (removing)
     {
-        head = "Apagar esta foto?";
-        text = "Ela sai do PS5. Os perfis que usam esta foto voltam para a original.";
-        label = "Apagar";
+        head = "Delete this picture?";
+        text = "It is removed from the PS5. Profiles that use this picture go back to their original one.";
+        label = "Delete";
     }
     else if (question_ == Question::undo)
     {
-        head = "Voltar ao save de antes?";
-        text = "O que " + u.name + " jogou neste jogo depois da cópia é perdido.";
-        label = "Voltar";
+        head = "Go back to the previous save?";
+        text = "Anything " + u.name + " played in this game after the copy is lost.";
+        label = "Go back";
     }
     else if (question_ == Question::restore && backup() != nullptr)
     {
         const manager::Backup &b = *backup();
         const bool all = chosen_ < 0 || chosen_ >= static_cast<int>(b.games.size());
-        head = all ? "Restaurar o backup em " + u.name + "?" : "Restaurar " + fit(fonts_, b.games[static_cast<std::size_t>(chosen_)].name, 36.0f, 440.0f) + "?";
-        text = all ? std::string(b.look ? "A foto, o nome, o ícone e os saves" : "Os saves") + " deste perfil são trocados pelos do backup. Os saves de hoje ficam guardados, e dá para voltar neles depois."
-                   : "O save que " + u.name + " tem neste jogo é trocado pelo do backup. Ele fica guardado, e dá para voltar nele depois.";
-        label = "Restaurar";
+        head = all ? "Restore the backup to " + u.name + "?" : "Restore " + fit(fonts_, b.games[static_cast<std::size_t>(chosen_)].name, 36.0f, 440.0f) + "?";
+        text = all ? std::string(b.look ? "This profile's picture, name, icon and saves" : "This profile's saves") + " are replaced by the ones in the backup. Today's saves are kept, and you can go back to them later."
+                   : u.name + "'s save in this game is replaced by the one in the backup. It is kept, and you can go back to it later.";
+        label = "Restore";
     }
     else if (question_ == Question::unlock && set() != nullptr)
     {
@@ -1721,9 +1721,9 @@ void Screen::draw_question(gfx::DrawList &list, const manager::User &u) const
         for (const manager::Trophy &t : view_->trophies)
             if (t.id == chosen_)
                 which = t.name;
-        head = std::string(chosen_ < 0 ? "Desbloquear todos de " : "Desbloquear ") + fit(fonts_, which, 36.0f, 400.0f) + "?";
-        text = "Não dá para desfazer pelo app. Se este PS5 entrar na PSN depois, o troféu vai para a sua conta com a data de agora, e a Sony pode banir a conta ou o PS5.";
-        label = "Desbloquear";
+        head = std::string(chosen_ < 0 ? "Unlock all trophies in " : "Unlock ") + fit(fonts_, which, 36.0f, 400.0f) + "?";
+        text = "The app can't undo this. If this PS5 goes on PSN later, the trophy goes to your account with today's date, and Sony may ban the account or the PS5.";
+        label = "Unlock";
     }
     else if (question_ == Question::copy && all_)
     {
@@ -1732,22 +1732,22 @@ void Screen::draw_question(gfx::DrawList &list, const manager::User &u) const
         for (const manager::User *to : others())
             if (to->id == to_)
             {
-                head = "Copiar " + count_of(static_cast<long long>(going.size()), " jogo", " jogos") + " para " + to->name + "?";
-                text = "Os saves que " + to->name + " tem nesses jogos são trocados. Eles ficam guardados, e dá para voltar em cada um depois.";
+                head = "Copy " + count_of(static_cast<long long>(going.size()), " game", " games") + " to " + to->name + "?";
+                text = to->name + "'s saves in these games are replaced. They are kept, and you can go back to each one later.";
                 if (left > 0)
-                    text += " " + count_of(static_cast<long long>(left), " jogo de PS4 fica", " jogos de PS4 ficam") + " de fora: " + to->name + " precisa salvar uma vez no jogo antes.";
+                    text += " " + count_of(static_cast<long long>(left), " PS4 game is", " PS4 games are") + " left out: " + to->name + " has to save in the game once first.";
             }
-        label = "Copiar";
+        label = "Copy";
     }
     else if (question_ == Question::copy && g != nullptr)
         for (const manager::User *to : others())
             if (to->id == to_)
             {
                 const bool has = std::find(g->others.begin(), g->others.end(), to_) != g->others.end();
-                head = "Copiar o save de " + u.name + " para " + to->name + "?";
-                text = has ? "O save que " + to->name + " tem neste jogo é trocado. Ele fica guardado, e dá para voltar nele depois."
-                           : to->name + " ainda não tem save deste jogo e passa a ter este.";
-                label = "Copiar";
+                head = "Copy " + u.name + "'s save to " + to->name + "?";
+                text = has ? to->name + "'s save in this game is replaced. It is kept, and you can go back to it later."
+                           : to->name + " has no save for this game yet and gets this one.";
+                label = "Copy";
             }
     constexpr float kWidth = 1000.0f, kPad = 52.0f, kPicture = 176.0f, kHeight = 420.0f;
     const gfx::Rect box{960.0f - kWidth / 2.0f, 540.0f - kHeight / 2.0f, kWidth, kHeight};
@@ -1768,7 +1768,7 @@ void Screen::draw_question(gfx::DrawList &list, const manager::User &u) const
                   x, y + 8.0f, 25.0f, width, 35.0f, kSoft, 5);
     const float under = box.y + kHeight - kPad - 68.0f;
     action(list, fonts_, {x, under, 300.0f, 68.0f}, ui::Button::cross, label.c_str(), true);
-    action(list, fonts_, {x + 316.0f, under, 240.0f, 68.0f}, ui::Button::circle, "Cancelar", false);
+    action(list, fonts_, {x + 316.0f, under, 240.0f, 68.0f}, ui::Button::circle, "Cancel", false);
 }
 
 void Screen::draw_notice(gfx::DrawList &list) const
@@ -1789,36 +1789,36 @@ void Screen::draw_hints(gfx::DrawList &list) const
     using ui::Button;
     std::vector<ui::Hint> row;
     if (question_ != Question::none)
-        row = {{Button::cross, "Confirmar"}, {Button::circle, "Cancelar"}};
+        row = {{Button::cross, "Confirm"}, {Button::circle, "Cancel"}};
     else if (page_ == Page::profiles)
     {
         if (!view_->users.empty())
-            row = {{Button::cross, "Abrir"}};
+            row = {{Button::cross, "Open"}};
     }
     else if (page_ == Page::phone || (page_ == Page::saves && games_.count() == 0) || (page_ == Page::backups && !view_->usb) ||
              (page_ == Page::sets && (view_->sets_of != who_ || view_->sets.empty())) ||
              (page_ == Page::trophies && (view_->trophies_of != set_ || view_->trophies.empty())))
-        row = {{Button::circle, "Voltar"}};
+        row = {{Button::circle, "Back"}};
     else if (page_ == Page::name)
-        row = {{Button::cross, "Digitar"}, {Button::options, "Salvar"}, {Button::circle, "Cancelar"}};
+        row = {{Button::cross, "Type"}, {Button::options, "Save"}, {Button::circle, "Cancel"}};
     else if (page_ == Page::photos && photo() != nullptr)
-        row = {{Button::cross, "Usar"}, {Button::square, "Apagar"}, {Button::circle, "Voltar"}};
+        row = {{Button::cross, "Use"}, {Button::square, "Delete"}, {Button::circle, "Back"}};
     else if (const manager::Game *g = tile(games_.focus()); page_ == Page::saves && g != nullptr && g->owner != 0)
     {
         if (!g->ps4)
-            row = {{Button::cross, "Copiar para este perfil"}};
+            row = {{Button::cross, "Copy to this profile"}};
         if (!view_->games.empty())
-            row.push_back({Button::square, "Copiar todos"});
-        row.push_back({Button::circle, "Voltar"});
+            row.push_back({Button::square, "Copy all"});
+        row.push_back({Button::circle, "Back"});
     }
     else if (page_ == Page::saves && view_->users.size() > 1)
-        row = {{Button::cross, "Abrir"}, {Button::square, "Copiar todos"}, {Button::circle, "Voltar"}};
+        row = {{Button::cross, "Open"}, {Button::square, "Copy all"}, {Button::circle, "Back"}};
     else if (page_ == Page::trophies)
-        row = {{Button::cross, "Desbloquear"}, {Button::square, "Desbloquear todos"}, {Button::circle, "Voltar"}};
+        row = {{Button::cross, "Unlock"}, {Button::square, "Unlock all"}, {Button::circle, "Back"}};
     else if (page_ == Page::profile && view_->users.size() > 1)
-        row = {{Button::l1, "Trocar de perfil", Button::r1}, {Button::cross, "Abrir"}, {Button::circle, "Voltar"}};
+        row = {{Button::l1, "Switch profile", Button::r1}, {Button::cross, "Open"}, {Button::circle, "Back"}};
     else
-        row = {{Button::cross, page_ == Page::icons ? "Usar" : page_ == Page::receiver ? "Copiar" : page_ == Page::restore ? "Restaurar" : "Abrir"}, {Button::circle, "Voltar"}};
+        row = {{Button::cross, page_ == Page::icons ? "Use" : page_ == Page::receiver ? "Copy" : page_ == Page::restore ? "Restore" : "Open"}, {Button::circle, "Back"}};
     ui::HintLayout layout;
     layout.cy = 1040.0f;
     layout.size = 28.0f;

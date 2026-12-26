@@ -121,7 +121,7 @@ show(const char *text) {
   static notify_request_t request;
   snprintf(request.message, sizeof(request.message), "%s", text);
   sceKernelSendNotificationRequest(0, &request, sizeof(request), 0);
-  note("aviso: %s", text);
+  note("notice: %s", text);
 }
 
 #define OURS 0x4800000000010003ul   /* who may change another process (put_in) */
@@ -223,12 +223,12 @@ put_in(pid_t pid) {
   size_t whole = (size_t)(module_elf_end - module_elf);
   uint8_t *elf = big_new(whole), *at = NULL;
   int32_t ports[2] = {MODULE_PORT, PORT};
-  if(!elf) return "memoria";
+  if(!elf) return "memory";
   memcpy(elf, module_elf, whole);
   for(size_t i = 0; i + 24 <= whole && !at; i++) if(!memcmp(elf + i, "VEYRA-MODULO-01", 16)) at = elf + i;
   if(elfldr_sanity_check(elf, whole) || !at) {
     big_free(elf);
-    return "modulo";
+    return "module";
   }
   memcpy(at + 16, ports, sizeof(ports));
 
@@ -238,24 +238,24 @@ put_in(pid_t pid) {
   struct { intptr_t create, thread, entry, args, wait; } call = {0};
   if(pt_attach(pid)) {
     big_free(elf);
-    return "parar a tela inicial";
+    return "stop the home screen";
   }
   nid_encode("pthread_create", nid);
   call.create = pt_resolve(pid, nid);
   nid_encode("sceKernelUsleep", nid);
   call.wait = pt_resolve(pid, nid);
   size_t size = (size_t)(entry_end - entry_code);
-  if(!call.create || !call.wait) why = "achar pthread_create";
-  else if((call.entry = elfldr_load(pid, elf)) <= 0) why = "carregar o modulo";
-  else if((call.args = elfldr_payload_args(pid)) <= 0) why = "acesso do modulo";
+  if(!call.create || !call.wait) why = "find pthread_create";
+  else if((call.entry = elfldr_load(pid, elf)) <= 0) why = "load the module";
+  else if((call.args = elfldr_payload_args(pid)) <= 0) why = "the module's access";
   else if((code = pt_mmap(pid, 0, PAGE_SIZE, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0)) <= 0 ||
-          (block = pt_mmap(pid, 0, PAGE_SIZE, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0)) <= 0) why = "memoria";
+          (block = pt_mmap(pid, 0, PAGE_SIZE, PROT_READ | PROT_WRITE, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0)) <= 0) why = "memory";
   else if((call.thread = code + (entry_thread - entry_code), kernel_mprotect(pid, code, PAGE_SIZE, PROT_READ | PROT_WRITE | PROT_EXEC)) ||
-          pt_copyin(pid, entry_code, code, size) || pt_copyin(pid, &call, block, sizeof(call))) why = "copiar a entrada";
-  else if(pt_call2(pid, code, (uint64_t)block, (uint64_t)0, (uint64_t)0, (uint64_t)0, (uint64_t)0, (uint64_t)0)) why = "iniciar o modulo";
+          pt_copyin(pid, entry_code, code, size) || pt_copyin(pid, &call, block, sizeof(call))) why = "copy the entry";
+  else if(pt_call2(pid, code, (uint64_t)block, (uint64_t)0, (uint64_t)0, (uint64_t)0, (uint64_t)0, (uint64_t)0)) why = "start the module";
   int error = errno;
-  if(pt_detach(pid, 0)) note("soltar a tela inicial: erro %d", errno);
-  if(why) note("entrada: %s, erro %d", why, error);
+  if(pt_detach(pid, 0)) note("let go of the home screen: error %d", errno);
+  if(why) note("entry: %s, error %d", why, error);
   big_free(elf);
   return why;
 }
@@ -398,7 +398,7 @@ as_its_folder(const char *path) {
   struct stat st;
   snprintf(folder, sizeof(folder), "%.*s", (int)(strrchr(path, '/') - path), path);
   int rc = stat(folder, &st) ? errno : chown(path, st.st_uid, st.st_gid);   /* (the SDK's own: the error itself, not -1) */
-  if(chmod(path, 0644) || rc) note("dono de %s: erro %d", path, rc ? rc : errno);
+  if(chmod(path, 0644) || rc) note("owner of %s: error %d", path, rc ? rc : errno);
 }
 
 /* The user's online.json with the icon after the name on or off, and with their name of now, which the home screen shows
@@ -413,7 +413,7 @@ set_badge(int user, int on) {
   int there = exists(path), rc = 0;
   char *text = there ? (char *)load(path, 1 << 20, &size) : NULL;
   if(there && (!text || !memchr(text, '{', size) || strlen(text) != size)) {   /* (not what is expected: left alone) */
-    note("online.json de %d: %zu bytes, nao entendi", user, size);
+    note("online.json of %d: %zu bytes, not understood", user, size);
     big_free(text);
     return -1;
   }
@@ -458,7 +458,7 @@ set_badge(int user, int on) {
     else if(rc < 0) unlink(path);
     else if(!there || ours) as_its_folder(path);
   }
-  if(rc) note("icone do usuario %d: %s%s", user, on ? "ligado" : "desligado", rc < 0 ? " (falhou)" : "");
+  if(rc) note("icon of user %d: %s%s", user, on ? "on" : "off", rc < 0 ? " (failed)" : "");
   big_free(next), big_free(text), big_free(own);
   return rc;
 }
@@ -482,8 +482,8 @@ keep_badges(const user_t *who, int count) {
     chosen_path(chosen, sizeof(chosen), user);
     int there = !online_path(path, sizeof(path), user) && !stat(path, &st);
     int want = exists(chosen), rc = want || on ? set_badge(user, want) : 0;
-    note("icone do usuario %d: %s, arquivo: %s%s (%d bytes, modo %o, dono %d)", user, want ? "escolhido" : "nao escolhido", !there ? "nenhum" : on ? "ligado" : "desligado",
-         rc < 0 ? ", falhou" : !rc ? "" : want ? ", posto de novo" : ", tirado", (int)st.st_size, (unsigned)st.st_mode & 0777, (int)st.st_uid);
+    note("icon of user %d: %s, file: %s%s (%d bytes, mode %o, owner %d)", user, want ? "chosen" : "not chosen", !there ? "none" : on ? "on" : "off",
+         rc < 0 ? ", failed" : !rc ? "" : want ? ", put back" : ", taken off", (int)st.st_size, (unsigned)st.st_mode & 0777, (int)st.st_uid);
     if(rc > 0) home_due = 1;
   }
   unlink(WORK "/icone.txt");
@@ -518,7 +518,7 @@ read_registry(void) {
       memcpy(places[i].name, name, sizeof(name));
     }
     become(0);
-    note("registro, jeito %d: %d usuarios (0x%08x), %d nomes (0x%08x), %d contas (0x%08x)", who, ids, (unsigned)why[0], names, (unsigned)why[1], accounts, (unsigned)why[2]);
+    note("registry, way %d: %d users (0x%08x), %d names (0x%08x), %d accounts (0x%08x)", who, ids, (unsigned)why[0], names, (unsigned)why[1], accounts, (unsigned)why[2]);
   }
 }
 
@@ -579,7 +579,7 @@ users(user_t out[USERS]) {
     u->id = ids[i];
     u->badge = badge_of(u->id);
     name_of(u->id, u->name);
-    if(!*u->name) snprintf(u->name, sizeof(u->name), "Usuário %d", n);
+    if(!*u->name) snprintf(u->name, sizeof(u->name), "User %d", n);
     first_name(u->id, u->first);
     if(!strcmp(u->first, u->name)) *u->first = 0;
     pthread_mutex_lock(&lock);
@@ -630,7 +630,7 @@ rename_user(int user, const char *name) {
   }
   name_of(user, now);
   int ok = !strcmp(now, name);
-  note("nome do usuario %d: servico 0x%08x, registro %d 0x%08x: %s", user, (unsigned)rc, at, (unsigned)reg, ok ? "ok" : "nao mudou");
+  note("name of user %d: service 0x%08x, registry %d 0x%08x: %s", user, (unsigned)rc, at, (unsigned)reg, ok ? "ok" : "did not change");
   char path_online[128];
   if(ok && !online_path(path_online, sizeof(path_online), user) && exists(path_online)) set_badge(user, badge_of(user));
   return ok ? 1 : -1;
@@ -697,7 +697,7 @@ choose(int user, const char *photo) {
     rc = write_choices();
   }
   pthread_mutex_unlock(&lock);
-  note("usuario %d: %s%s", user, *photo ? photo : "original", rc ? " (nao gravado)" : "");
+  note("user %d: %s%s", user, *photo ? photo : "original", rc ? " (not written)" : "");
   return rc;
 }
 
@@ -705,7 +705,7 @@ choose(int user, const char *photo) {
 
 enum { WAITING, ON, TROUBLE };
 static int state = WAITING;
-static char state_text[256] = "Ligando a foto animada…";
+static char state_text[256] = "Turning on animated pictures…";
 
 static void
 status(int now, const char *text) {
@@ -776,7 +776,7 @@ ask_module(const char *text, size_t *size, const char **why) {
     snprintf(job.text, sizeof(job.text), "%s", text);
   }
   pthread_mutex_unlock(&lock);
-  *why = "Os troféus precisam da foto animada ligada. Espere o aviso no alto da tela sumir e tente de novo.";
+  *why = "Trophies need animated pictures to be on. Wait for the message at the top of the screen to go away and try again.";
   for(double begin = seconds(); on && !got && !gone;) {
     usleep(10 * 1000);
     pthread_mutex_lock(&lock);
@@ -785,7 +785,7 @@ ask_module(const char *text, size_t *size, const char **why) {
     gone = !got && (quitting || state != ON || seconds() - begin > JOB_WAIT);
     if(got || gone) job.id = 0, job.answer = NULL;
     pthread_mutex_unlock(&lock);
-    if(gone) *why = "A tela inicial do PS5 não respondeu sobre os troféus. Tente de novo.";
+    if(gone) *why = "The PS5's home screen didn't answer about the trophies. Try again.";
   }
   pthread_mutex_unlock(&one);
   return got;
@@ -818,7 +818,7 @@ told_of_black(double *said, double now) {
     return 1;
   }
   if(!*said || now - *said >= 60) {
-    show("Veyra Manager: a tela vai ficar preta por alguns segundos para aplicar as mudanças. É normal.");
+    show("Veyra Manager: the screen will go black for a few seconds to apply the changes. This is normal.");
     *said = now;
   }
   return 0;
@@ -852,9 +852,9 @@ keep_module(void *socket_fd) {
         last = t;
         if(!old && !send_job(s, &from)) send_choices(s, &from);
       } else {
-        note("modulo %c: %s", *text, text + 1);
+        note("module %c: %s", *text, text + 1);
         if(*text == 'E') failed = 1;
-        if(*text == 'F') show("Veyra Manager: o PS5 não conseguiu ler essa foto. Escolha outra.");
+        if(*text == 'F') show("Veyra Manager: the PS5 couldn't read this picture. Choose another one.");
       }
     }
     if(now - looked < .5) continue;
@@ -865,7 +865,7 @@ keep_module(void *socket_fd) {
       seen_at = now;
     }
     if(in && pid != in) {
-      note("a tela inicial reiniciou%s", ended ? " a pedido" : "");
+      note("the home screen restarted%s", ended ? " as asked" : "");
       if(ours && !ended && now - in_at < EARLY) deaths++;
       unlink(MARK);
       in = ours = again = old = ended = failed = 0;
@@ -875,23 +875,23 @@ keep_module(void *socket_fd) {
     if(home_due && themed()) home_due = 0;   /* (the app said to restart the console) */
     if(home_due && !installing && pid > 0 && now - busy_at > CLOSED && now - seen_at > SETTLE) {
       if(!told_of_black(&black, now)) continue;
-      note("a tela inicial vai reiniciar pelo nome ou icone");
+      note("the home screen will restart for the name or icon");
       home_due = 0;
       ended = 1;
       end_home(pid);
       continue;
     }
     if(in) {
-      if(failed) status(TROUBLE, "A foto animada não ligou: outro app já mudou a tela inicial. Reinicie o PS5 e envie só o Veyra Manager.");
-      else if(old && (themed() || app_open_or_copying())) status(WAITING, "Feche os apps para terminar a atualização. Com um tema aplicado, reinicie o PS5.");
-      else if(old && !ended && !told_of_black(&black, now)) status(WAITING, "Terminando a atualização: a tela vai ficar preta por alguns segundos.");
+      if(failed) status(TROUBLE, "Animated pictures are off: another app already changed the home screen. Restart the PS5 and send only Veyra Manager.");
+      else if(old && (themed() || app_open_or_copying())) status(WAITING, "Close the apps to finish the update. With a theme applied, restart the PS5.");
+      else if(old && !ended && !told_of_black(&black, now)) status(WAITING, "Finishing the update: the screen will go black for a few seconds.");
       else if(old && !ended) {
-        note("modulo antigo: a tela inicial vai reiniciar");
+        note("old module: the home screen will restart");
         ended = 1;
         end_home(in);
       } else if(last && !old && now - heard < 10) {
-        status(ON, "Foto animada ligada");
-        if(!told) show("Veyra Manager ligado! Abra o ícone em Mídia, na tela inicial.");
+        status(ON, "Animated pictures on");
+        if(!told) show("Veyra Manager is on! Open its icon under Media, on the home screen.");
         told = 1;
       }
       if(ours && now - in_at > EARLY) deaths = 0;
@@ -899,13 +899,13 @@ keep_module(void *socket_fd) {
       /* Not let go of, perhaps (LiveShell Engine met this): once more. */
       if(heard < in_at && !again && now - in_at > 5) {
         again = 1;
-        note("sem resposta: soltar de novo");
+        note("no answer: let go again");
         let_go(in);
       }
       if(job_running()) moved = now;   /* (it is busy, and beats no more until it is done) */
       /* Frozen by the module, early on: ended, so that the console starts a clean one. */
       if(now - in_at < 90 && now - moved > (last ? 15 : 30)) {
-        note("a tela inicial parou no quadro %u: encerrada", last);
+        note("the home screen stopped at frame %u: ended", last);
         deaths++;
         ended = 1;
         end_home(in);
@@ -914,10 +914,10 @@ keep_module(void *socket_fd) {
     }
     if(pid <= 0) continue;
     if(deaths >= 2) {
-      if(state != TROUBLE) show("Veyra Manager: a foto animada foi desligada, porque a tela inicial reiniciou duas vezes.");
-      status(TROUBLE, "Foto animada desligada: a tela inicial reiniciou duas vezes. Reinicie o PS5 e envie de novo.");
-    } else if(app_open_or_copying()) status(WAITING, "Feche este app e os jogos por alguns segundos para ligar a foto animada.");
-    else if((installing && now - began < 90) || now - seen_at < SETTLE || (!home_ready(pid) && now - seen_at < 60)) status(WAITING, "Ligando a foto animada…");
+      if(state != TROUBLE) show("Veyra Manager: animated pictures were turned off, because the home screen restarted twice.");
+      status(TROUBLE, "Animated pictures off: the home screen restarted twice. Restart the PS5 and send it again.");
+    } else if(app_open_or_copying()) status(WAITING, "Close this app and any games for a few seconds to turn on animated pictures.");
+    else if((installing && now - began < 90) || now - seen_at < SETTLE || (!home_ready(pid) && now - seen_at < 60)) status(WAITING, "Turning on animated pictures…");
     else {
       char mark[16];
       snprintf(mark, sizeof(mark), "%d", pid);
@@ -926,7 +926,7 @@ keep_module(void *socket_fd) {
         fclose(f);
       }
       const char *why = put_in(pid);
-      note("entrada na tela inicial %d: %s", pid, why ? why : "ok");
+      note("entry into the home screen %d: %s", pid, why ? why : "ok");
       if(why) {
         unlink(MARK);
         deaths++;
@@ -1022,7 +1022,7 @@ answer_state(int fd) {
     }
     n += (size_t)snprintf(out + n, cap - n, "]}");
     answer(fd, 200, "application/json; charset=utf-8", out, n);
-  } else answer_error(fd, 500, "Falta memória no PS5.");
+  } else answer_error(fd, 500, "The PS5 is out of memory.");
   big_free(out), big_free(ids), big_free(who);
 }
 
@@ -1031,7 +1031,7 @@ answer_file(int fd, const char *path) {
   size_t size;
   uint8_t *data = load(path, MOST_BODY, &size);
   if(data) answer(fd, 200, "image/png", data, size);
-  else answer_error(fd, 404, "Não encontrei essa imagem.");
+  else answer_error(fd, 404, "Couldn't find this image.");
   big_free(data);
 }
 
@@ -1050,7 +1050,7 @@ answer_original(int fd, int user) {
     answer_file(fd, path);
     return;
   }
-  answer_error(fd, 404, "Sem foto.");
+  answer_error(fd, 404, "No picture.");
 }
 
 static void
@@ -1061,7 +1061,7 @@ take_photo(int fd, const uint8_t *body, size_t size, const photo_cut_t *cut) {
   pthread_mutex_lock(&converting);   /* (one at a time: each takes a lot of memory) */
   if(photos(ids) >= MOST_PHOTOS) {
     pthread_mutex_unlock(&converting);
-    answer_error(fd, 409, "Já são 200 fotos. Apague alguma no app antes.");
+    answer_error(fd, 409, "There are already 200 pictures. Delete one in the app first.");
     return;
   }
   uint32_t t = (uint32_t)time(NULL);   /* never the same twice: the home screen remembers pictures by address */
@@ -1081,10 +1081,10 @@ take_photo(int fd, const uint8_t *body, size_t size, const photo_cut_t *cut) {
   if(frames > 0 && rename(half, out)) {
     unlink(half), unlink(small);
     frames = -1;
-    why = "Não consegui gravar a foto no PS5.";
+    why = "Couldn't save the picture on the PS5.";
   }
   pthread_mutex_unlock(&converting);
-  note("foto de %zu bytes: %s, %d quadros, %.1f s", size, frames > 0 ? id : why, frames, seconds() - begin);
+  note("picture of %zu bytes: %s, %d frames, %.1f s", size, frames > 0 ? id : why, frames, seconds() - begin);
   if(frames <= 0) {
     answer_error(fd, 422, why);
     return;
@@ -1101,7 +1101,7 @@ remove_photo(int fd, const char *id) {
   int used[USERS], n = 0;
   photo_path(path, sizeof(path), id, 0);
   if(!is_photo(id) || !exists(path)) {
-    answer_error(fd, 404, "Essa foto não existe mais.");
+    answer_error(fd, 404, "This picture no longer exists.");
     return;
   }
   pthread_mutex_lock(&lock);
@@ -1114,7 +1114,7 @@ remove_photo(int fd, const char *id) {
   pthread_mutex_lock(&lock);
   changes++;
   pthread_mutex_unlock(&lock);
-  if(bad) answer_error(fd, 500, "Não consegui apagar a foto.");
+  if(bad) answer_error(fd, 500, "Couldn't delete the picture.");
   else answer_ok(fd);
 }
 
@@ -1133,8 +1133,8 @@ is_user(int user) {
 static void
 answer_restart(int fd, int changed) {
   char text[256];
-  const char *say = !changed && !home_due ? "Pronto. Veja na troca de usuário." : themed() ? "Pronto. Reinicie o PS5 para ver: há um tema aplicado." :
-                      "Pronto. Feche o app para aplicar: a tela fica preta por alguns segundos e volta sozinha.";
+  const char *say = !changed && !home_due ? "Done. See it on the user switching screen." : themed() ? "Done. Restart the PS5 to see it: a theme is applied." :
+                      "Done. Close the app to apply: the screen goes black for a few seconds and comes back by itself.";
   answer(fd, 200, "application/json; charset=utf-8", text, (size_t)snprintf(text, sizeof(text), "{\"aviso\":\"%s\"}", say));
 }
 
@@ -1159,15 +1159,15 @@ put_icon(int user, int on) {
 static void
 use_icon(int fd, int user, const char *icon) {
   if(*icon && strcmp(icon, "verificado")) {
-    answer_error(fd, 400, "Esse ícone não existe.");
+    answer_error(fd, 400, "This icon doesn't exist.");
     return;
   }
   if(!is_user(user)) {
-    answer_error(fd, 404, "Esse perfil não existe mais.");
+    answer_error(fd, 404, "This profile no longer exists.");
     return;
   }
   int rc = put_icon(user, *icon != 0);
-  if(rc < 0) answer_error(fd, 500, "Não consegui mudar o ícone desse perfil.");
+  if(rc < 0) answer_error(fd, 500, "Couldn't change this profile's icon.");
   else answer_restart(fd, rc);
 }
 
@@ -1187,15 +1187,15 @@ put_name(int user, const char *name) {
 static void
 use_name(int fd, int user, const char *name) {
   if(!good_name(name)) {
-    answer_error(fd, 400, "Esse nome não serve. Use de 1 a 16 letras; cada letra com acento conta como 2.");
+    answer_error(fd, 400, "This name won't work. Use 1 to 16 letters; each accented letter counts as 2.");
     return;
   }
   if(!is_user(user)) {
-    answer_error(fd, 404, "Esse perfil não existe mais.");
+    answer_error(fd, 404, "This profile no longer exists.");
     return;
   }
   int rc = put_name(user, name);
-  if(rc < 0) answer_error(fd, 500, "O PS5 não aceitou o nome novo. O nome antigo continua.");
+  if(rc < 0) answer_error(fd, 500, "The PS5 didn't accept the new name. The old one stays.");
   else answer_restart(fd, rc);
 }
 
@@ -1204,9 +1204,9 @@ use_photo(int fd, int user, const char *id) {
   char path[128];
   int known = is_user(user);
   photo_path(path, sizeof(path), id, 0);
-  if(!known) answer_error(fd, 404, "Esse perfil não existe mais.");
-  else if(*id && (!is_photo(id) || !exists(path))) answer_error(fd, 404, "Essa foto não existe mais.");
-  else if(choose(user, id)) answer_error(fd, 500, "Não consegui guardar a escolha no PS5.");
+  if(!known) answer_error(fd, 404, "This profile no longer exists.");
+  else if(*id && (!is_photo(id) || !exists(path))) answer_error(fd, 404, "This picture no longer exists.");
+  else if(choose(user, id)) answer_error(fd, 500, "Couldn't save the choice on the PS5.");
   else answer_ok(fd);
 }
 
@@ -1217,8 +1217,8 @@ answer_saves(int fd, int user) {
   user_t *who = big_new(sizeof(user_t) * USERS);
   int ids[USERS], known = 0, n = who ? users(who) : 0;
   for(int i = 0; i < n; i++) known |= (ids[i] = who[i].id) == user;
-  if(!out || !who) answer_error(fd, 500, "Falta memória no PS5.");
-  else if(!known) answer_error(fd, 404, "Esse perfil não existe mais.");
+  if(!out || !who) answer_error(fd, 500, "The PS5 is out of memory.");
+  else if(!known) answer_error(fd, 404, "This profile no longer exists.");
   else answer(fd, 200, "application/json; charset=utf-8", out, saves_list(user, ids, n, out, cap));
   big_free(out), big_free(who);
 }
@@ -1228,12 +1228,12 @@ static int
 account_of(int fd, int user, uint64_t *account) {
   int at = place_of(user), known = at >= 0 && places[at].has;
   *account = known ? places[at].account : 0;
-  if(!is_user(user)) answer_error(fd, 404, "Esse perfil não existe mais.");
+  if(!is_user(user)) answer_error(fd, 404, "This profile no longer exists.");
   else if(!known && saves_account(user, account)) {
-    note("saves: sem a conta de %d (lugar %d), nem nos saves", user, at);
-    answer_error(fd, 409, "O PS5 não disse qual é a conta desse perfil. Abra um jogo nele, salve uma vez e tente de novo.");
+    note("saves: no account for %d (place %d), nor in the saves", user, at);
+    answer_error(fd, 409, "The PS5 didn't say which account this profile has. Open a game on it, save once and try again.");
   } else {
-    note("saves: a conta de %d veio %s", user, known ? "do registro" : "dos saves");
+    note("saves: the account of %d came %s", user, known ? "from the registry" : "from the saves");
     return 0;
   }
   return -1;
@@ -1245,7 +1245,7 @@ use_saves(int fd, int from, int user, const char *title, int ps4) {
   const char *why = "";
   uint64_t account = 0;
   if(!is_user(user) || (from && !is_user(from))) {
-    answer_error(fd, 404, "Esse perfil não existe mais.");
+    answer_error(fd, 404, "This profile no longer exists.");
     return;
   }
   if(from && account_of(fd, user, &account)) return;
@@ -1288,9 +1288,9 @@ new_backup(int fd, int user, int looks) {
   user_t *who = big_new(sizeof(user_t) * USERS), *u = NULL;
   for(int n = who ? users(who) : 0; n--;) if(who[n].id == user) u = &who[n];
   if(!account_of(fd, user, &account)) {
-    if(!u) answer_error(fd, 500, "Falta memória no PS5.");
+    if(!u) answer_error(fd, 500, "The PS5 is out of memory.");
     else if(backup_new(user, account, u->name, id, folder, &why)) answer_error(fd, 409, why);
-    else if(looks && keep_looks(u, folder)) answer_error(fd, 409, "Não consegui gravar no USB. Ele tem espaço livre e não está protegido?");
+    else if(looks && keep_looks(u, folder)) answer_error(fd, 409, "Couldn't write to the USB drive. Does it have free space, and is it not write-protected?");
     else answer(fd, 200, "application/json", text, (size_t)snprintf(text, sizeof(text), "{\"id\":\"%s\"}", id));
   }
   big_free(who);
@@ -1302,7 +1302,7 @@ restore_looks(int fd, int user, const char *id) {
   char folder[BACKUP_PATH], from[BACKUP_PATH + 16], to[128], half[140], name[64], icon[12], photo[12];
   size_t size;
   if(!is_user(user)) {
-    answer_error(fd, 404, "Esse perfil não existe mais.");
+    answer_error(fd, 404, "This profile no longer exists.");
     return;
   }
   int there = !backup_find(id, folder, name);
@@ -1311,7 +1311,7 @@ restore_looks(int fd, int user, const char *id) {
   int ok = text && sscanf(text, "%11s %11s", icon, photo) == 2;
   big_free(text);
   if(!ok) {
-    answer_error(fd, 409, "Não achei a foto e o nome nesse backup. O USB está conectado?");
+    answer_error(fd, 409, "Couldn't find the picture and name in this backup. Is the USB drive connected?");
     return;
   }
   const char *wrong = NULL;
@@ -1330,15 +1330,15 @@ restore_looks(int fd, int user, const char *id) {
     }
     rc = rc || choose(user, photo);
   }
-  if(rc) wrong = "Não consegui voltar a foto do backup.";
-  if(!good_name(name) || (rc = put_name(user, name)) < 0) wrong = "O PS5 não aceitou o nome do backup.";
+  if(rc) wrong = "Couldn't restore the picture from the backup.";
+  if(!good_name(name) || (rc = put_name(user, name)) < 0) wrong = "The PS5 didn't accept the name from the backup.";
   else changed |= rc;
   int on = !strcmp(icon, "verificado");   /* (older backups may say "plus": there is no such icon any more) */
   if(on || badge_of(user)) {
-    if((rc = put_icon(user, on)) < 0) wrong = "Não consegui voltar o ícone do backup.";
+    if((rc = put_icon(user, on)) < 0) wrong = "Couldn't restore the icon from the backup.";
     else changed |= rc;
   }
-  note("backup: aparencia de %s para %d: %s", id, user, wrong ? wrong : "ok");
+  note("backup: look of %s to %d: %s", id, user, wrong ? wrong : "ok");
   if(wrong) answer_error(fd, 500, wrong);
   else answer_restart(fd, changed);
 }
@@ -1359,7 +1359,7 @@ static void
 answer_backups(int fd) {
   char *out = big_new(SAVES_MOST);
   if(out) answer(fd, 200, "application/json; charset=utf-8", out, backup_list(out, SAVES_MOST));
-  else answer_error(fd, 500, "Falta memória no PS5.");
+  else answer_error(fd, 500, "The PS5 is out of memory.");
   big_free(out);
 }
 
@@ -1403,7 +1403,7 @@ answer_grade(int fd, int grade) {
   }
   if(file >= 0) close(file);
   if(got && size > 8 && !memcmp(got, "\x89PNG", 4)) answer(fd, 200, "image/png", got, size);
-  else answer_error(fd, 404, "Sem ícone.");
+  else answer_error(fd, 404, "No icon.");
   big_free(got);
   big_free(all);
 }
@@ -1414,16 +1414,16 @@ use_trophies(int fd, char op, int user, const char *set, int ps5, int trophy) {
   char text[80];
   const char *why = "";
   size_t size = 0;
-  if(!is_user(user)) answer_error(fd, 404, "Esse perfil não existe mais.");
-  else if(op != 'L' && (!is_set(set) || trophy < -1 || trophy > 4095)) answer_error(fd, 400, "Pedido inválido.");
+  if(!is_user(user)) answer_error(fd, 404, "This profile no longer exists.");
+  else if(op != 'L' && (!is_set(set) || trophy < -1 || trophy > 4095)) answer_error(fd, 400, "Invalid request.");
   else {
     snprintf(text, sizeof(text), "%c %d %d %s %d", op, user, ps5, op == 'L' ? "-" : set, trophy);
     char *got = ask_module(text, &size, &why);
-    if(op != 'I') note("trofeus %s: %s", text, got ? "respondido" : why);
+    if(op != 'I') note("trophies %s: %s", text, got ? "answered" : why);
     if(!got) answer_error(fd, 503, why);
     else if(op == 'I') {
       if(size > 8 && !memcmp(got, "\x89PNG", 4)) answer(fd, 200, "image/png", got, size);
-      else answer_error(fd, 404, "Sem ícone.");
+      else answer_error(fd, 404, "No icon.");
     }
     else answer(fd, strncmp(got, "{\"erro\"", 7) ? 200 : 409, "application/json; charset=utf-8", got, size);
     big_free(got);
@@ -1478,7 +1478,7 @@ serve(const visitor_t *v) {
     end = strstr(head, "\r\n\r\n");
   }
   if(!end || sscanf(head, "%7s %255s", method, path) != 2) {
-    answer_error(v->fd, 400, "Pedido inválido.");
+    answer_error(v->fd, 400, "Invalid request.");
     return;
   }
   size_t before = (size_t)(end + 4 - head);
@@ -1517,19 +1517,19 @@ serve(const visitor_t *v) {
     else if(AT("GET", "/api/trofeus/tipo")) answer_grade(v->fd, (int)strtol(trophy, NULL, 10));
     else if(AT("GET", "/api/capa")) {
       char file[512];
-      if(saves_picture(v->near && is_user(user) ? user : 0, game, ps4, file, sizeof(file))) answer_error(v->fd, 404, "Sem capa.");
+      if(saves_picture(v->near && is_user(user) ? user : 0, game, ps4, file, sizeof(file))) answer_error(v->fd, 404, "No cover.");
       else answer_file(v->fd, file);
-    } else answer_error(v->fd, 404, "Não existe.");
+    } else answer_error(v->fd, 404, "Not found.");
     return;
   }
   /* A page of another site can't send this header without asking first, which nothing here allows. */
   if(strcmp(method, "POST") || !strcasestr(head, "\r\nx-veyra: 1\r\n")) {
-    answer_error(v->fd, 403, "Pedido recusado.");
+    answer_error(v->fd, 403, "Request refused.");
     return;
   }
   if(AT("POST", "/api/foto")) {
     if(size < 1 || size > MOST_BODY) {
-      answer_error(v->fd, 413, "O arquivo é grande demais. O limite é 32 MB.");
+      answer_error(v->fd, 413, "The file is too big. The limit is 32 MB.");
       return;
     }
     uint8_t *body = body_of(v->fd, head + before, got - before, (size_t)size);
@@ -1542,9 +1542,9 @@ serve(const visitor_t *v) {
       }
       take_photo(v->fd, body, (size_t)size, &(photo_cut_t){part[0], part[1], part[2]});
     }
-    else answer_error(v->fd, 400, "A foto não chegou inteira. Envie de novo.");
+    else answer_error(v->fd, 400, "The picture didn't arrive whole. Send it again.");
     big_free(body);
-  } else if(!v->near) answer_error(v->fd, 403, "Isso só dá para fazer no app do PS5.");   /* the phone only sends pictures */
+  } else if(!v->near) answer_error(v->fd, 403, "This can only be done in the app on the PS5.");   /* the phone only sends pictures */
   else if(AT("POST", "/api/usar")) use_photo(v->fd, user, id);
   else if(AT("POST", "/api/nome")) use_name(v->fd, user, name);
   else if(AT("POST", "/api/icone")) use_icon(v->fd, user, icon);
@@ -1563,7 +1563,7 @@ serve(const visitor_t *v) {
   else if(AT("POST", "/api/sair")) {
     quitting = 1;
     answer_ok(v->fd);
-  } else answer_error(v->fd, 404, "Não existe.");
+  } else answer_error(v->fd, 404, "Not found.");
 }
 
 static void *
@@ -1622,7 +1622,7 @@ watch_app(void) {
   int in = open_said(), out = open(SAID, O_WRONLY | O_CREAT | O_TRUNC, 0644), failed = 0;
   size_t left = 4 << 20;
   double end = seconds() + 600, looked = 0;
-  note("registro do sistema: %s", in < 0 ? "nao abriu" : "lendo por 10 minutos");
+  note("system log: %s", in < 0 ? "did not open" : "reading for 10 minutes");
   while(!quitting) {
     ssize_t n = in < 0 ? 0 : read(in, part, sizeof(part));
     if(n > 0 && out >= 0) {
@@ -1636,7 +1636,7 @@ watch_app(void) {
     }
     if(seconds() - looked > 5 && !game_open() && !own_app_open()) {
       int rc = app_again();
-      if(rc && rc != failed) note("app: a pasta tinha sido desligada%s", rc > 0 ? ", ligada de novo" : " e nao voltou");
+      if(rc && rc != failed) note("app: the folder had been detached%s", rc > 0 ? ", attached again" : " and did not come back");
       failed = rc < 0 ? rc : 0;
       looked = seconds();
     }
@@ -1652,15 +1652,15 @@ install_app(void *unused) {
   char text[240];
   int installed = app_install(WORK "/app-instalado.txt"), why = errno, code = 0;
   if(installed == APP_FAILED) {
-    snprintf(text, sizeof(text), why == ENOSPC ? "Veyra Manager: falta espaço no PS5 para instalar o app." : "Veyra Manager: não consegui instalar o app (erro %d).", why);
+    snprintf(text, sizeof(text), why == ENOSPC ? "Veyra Manager: not enough space on the PS5 to install the app." : "Veyra Manager: couldn't install the app (error %d).", why);
     show(text);
   } else {
     int shown = app_show(WORK "/app-icone.txt", &code);
     if(shown == APP_FAILED) {
-      snprintf(text, sizeof(text), "Veyra Manager: não consegui pôr o ícone em Mídia (0x%08x). Reinicie o PS5 e envie de novo.", (unsigned)code);
+      snprintf(text, sizeof(text), "Veyra Manager: couldn't add the icon under Media (0x%08x). Restart the PS5 and send it again.", (unsigned)code);
       show(text);
-    } else if(shown == APP_NEW) show("Veyra Manager instalado! O ícone está em Mídia, na tela inicial.");
-    else if(installed != APP_SAME) show("Veyra Manager atualizado. Se o app estiver aberto, feche e abra de novo.");
+    } else if(shown == APP_NEW) show("Veyra Manager installed! The icon is under Media, on the home screen.");
+    else if(installed != APP_SAME) show("Veyra Manager updated. If the app is open, close it and open it again.");
   }
   installing = 0;
   if(installed != APP_FAILED) watch_app();
@@ -1670,7 +1670,7 @@ install_app(void *unused) {
 static int
 run(void) {
   if(enter()) {
-    show("Veyra Manager: sem permissão. O PS5 está desbloqueado?");
+    show("Veyra Manager: no permission. Is the PS5 jailbroken?");
     return 1;
   }
   replace_other();
@@ -1681,20 +1681,20 @@ run(void) {
     if(module < 0 || web < 0) usleep(500 * 1000);
   }
   if(mkdir(WORK, 0777) && errno != EEXIST) {
-    show("Veyra Manager: não consegui gravar no PS5. Há espaço livre?");
+    show("Veyra Manager: couldn't write to the PS5. Is there free space?");
     return 1;
   }
   mkdir(PHOTOS, 0777);
-  note("firmware %x.%02x, versao %s", firmware() >> 8, firmware() & 0xff, VERSION);
+  note("firmware %x.%02x, version %s", firmware() >> 8, firmware() & 0xff, VERSION);
   if(module < 0 || web < 0) {
-    show("Veyra Manager: não consegui ligar. Reinicie o PS5 e envie de novo.");
+    show("Veyra Manager: couldn't start. Restart the PS5 and send it again.");
     return 1;
   }
   static user_t all[USERS];
   read_registry();
   int in_registry = 0, count = users(all);
   for(int i = 0; i < count; i++) in_registry += place_of(all[i].id) >= 0;
-  note("usuarios: %d, %d deles no registro", count, in_registry);
+  note("users: %d, %d of them in the registry", count, in_registry);
   read_choices();
   keep_badges(all, count);
 
@@ -1731,7 +1731,7 @@ run(void) {
   pthread_join(keeper, NULL);
   close(module);
   for(int i = 0; (i < 40 && __atomic_load_n(&visitors, __ATOMIC_SEQ_CST)) || copying || (installing && i < 180); i++) usleep(500 * 1000);
-  note("fim: outra copia assumiu");
+  note("end: another copy took over");
   return 0;
 }
 

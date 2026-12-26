@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Veyra Manager</title>
@@ -28,16 +28,16 @@
 <h1>Veyra Manager</h1>
 <div id="frame"><img id="preview" alt="" hidden></div>
 <div id="adjust" hidden>
-  <p>Arraste a foto e use dois dedos ou a barra para o zoom.</p>
+  <p>Drag the picture. Zoom with two fingers or the slider.</p>
   <input id="zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
 </div>
-<button id="send" hidden>Enviar para o PS5</button>
+<button id="send" hidden>Send to PS5</button>
 <div id="pick">
   <input id="file" type="file" accept="image/*">
-  <label for="file">Escolher foto</label>
+  <label for="file">Choose picture</label>
 </div>
 <p id="status" role="status"></p>
-<small>GIF e PNG animado se mexem no PS5. JPG, PNG, WebP e outros ficam parados.</small>
+<small>GIFs and animated PNGs move on the PS5. JPG, PNG, WebP and others stay still.</small>
 <script>
 const $ = id => document.getElementById(id)
 const file = $('file'), preview = $('preview'), status = $('status'), frame = $('frame'), zoom = $('zoom'), send = $('send')
@@ -112,7 +112,7 @@ file.onchange = async () => {
   preview.src = url = URL.createObjectURL(f)
   try { await preview.decode() } catch {
     ready(false)
-    status.textContent = 'O celular não conseguiu abrir essa imagem. Escolha outra.'
+    status.textContent = "The phone couldn't open this image. Choose another one."
     return
   }
   chosen = f
@@ -127,22 +127,22 @@ function still() {
   const from = square(), side = Math.round(Math.min(from, 512)), c = document.createElement('canvas')
   c.width = c.height = side
   c.getContext('2d').drawImage(preview, x * preview.naturalWidth - from / 2, y * preview.naturalHeight - from / 2, from, from, 0, 0, side, side)
-  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('O celular não conseguiu preparar essa imagem. Escolha outra.')), 'image/png'))
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("The phone couldn't prepare this image. Choose another one.")), 'image/png'))
 }
 
 send.onclick = async () => {
   send.disabled = file.disabled = zoom.disabled = true
-  status.textContent = 'Enviando…'
+  status.textContent = 'Sending…'
   try {
     const moves = await animated(chosen), body = moves ? chosen : await still()
     const cut = moves ? `?x=${Math.round(x * 10000)}&y=${Math.round(y * 10000)}&lado=${Math.round(10000 / zoom.value)}` : ''
-    if (body.size > 32 * 1024 * 1024) throw new Error('O arquivo é grande demais. O limite é 32 MB.')
+    if (body.size > 32 * 1024 * 1024) throw new Error('The file is too big. The limit is 32 MB.')
     let r
     try { r = await fetch('/api/foto' + cut, { method: 'POST', headers: { 'X-Veyra': '1' }, body }) }
-    catch { throw new Error('O PS5 não respondeu. Confira se o celular está no mesmo Wi-Fi.') }
+    catch { throw new Error("The PS5 didn't answer. Check that the phone is on the same Wi-Fi.") }
     const said = await r.json()
     if (!r.ok) throw new Error(said.erro)
-    status.textContent = said.quadros > 1 ? 'Pronto! Foto animada enviada. Escolha na TV.' : 'Pronto! Foto enviada. Escolha na TV.'
+    status.textContent = said.quadros > 1 ? 'Done! Animated picture sent. Choose it on the TV.' : 'Done! Picture sent. Choose it on the TV.'
   } catch (e) {
     status.textContent = e.message
   }

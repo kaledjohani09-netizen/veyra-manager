@@ -225,9 +225,9 @@ gif_count(const uint8_t *in, size_t n) {
 static const char *
 gif(writer_t *w, const uint8_t *in, size_t n) {
   uint32_t width = in[6] | in[7] << 8, height = in[8] | in[9] << 8, count = gif_count(in, n);
-  if(!width || !height || !count) return "Não consegui ler esse GIF.";
-  if(width > MOST || height > MOST) return "Esse GIF é grande demais. O limite é 2048 x 2048.";
-  if(begin(w, width, height, count, count == 1)) return "Falta espaço ou memória no PS5.";
+  if(!width || !height || !count) return "Couldn't read this GIF.";
+  if(width > MOST || height > MOST) return "This GIF is too big. The limit is 2048 x 2048.";
+  if(begin(w, width, height, count, count == 1)) return "The PS5 is out of space or memory.";
   size_t size = (size_t)width * height * 4;
   stbi__context s;
   stbi__gif *g = big_new(sizeof(*g));
@@ -245,7 +245,7 @@ gif(writer_t *w, const uint8_t *in, size_t n) {
     STBI_FREE(g->out), STBI_FREE(g->background), STBI_FREE(g->history);
   }
   big_free(g), big_free(was[0]), big_free(was[1]);
-  return k == count ? NULL : k ? "Esse GIF está incompleto ou estragado." : "Não consegui ler esse GIF.";
+  return k == count ? NULL : k ? "This GIF is incomplete or damaged." : "Couldn't read this GIF.";
 }
 
 /* ---- PNG ---- */
@@ -303,10 +303,10 @@ draw(uint8_t *canvas, uint32_t width, uint32_t height, const uint8_t *f, uint8_t
 
 static const char *
 apng(writer_t *w, const uint8_t *in, size_t n, uint32_t count) {
-  static const char broken[] = "Essa imagem animada está incompleta ou estragada.";
+  static const char broken[] = "This animated image is incomplete or damaged.";
   uint32_t width = get32(in + 16), height = get32(in + 20), size, k = 0;
-  if(!width || !height || width > MOST || height > MOST) return "Essa imagem animada é grande demais. O limite é 2048 x 2048.";
-  if(begin(w, width, height, count, count == 1)) return "Falta espaço ou memória no PS5.";
+  if(!width || !height || width > MOST || height > MOST) return "This animated image is too big. The limit is 2048 x 2048.";
+  if(begin(w, width, height, count, count == 1)) return "The PS5 is out of space or memory.";
   size_t area = (size_t)width * height * 4, at = 8, used = 0, head = 0;
   uint8_t *canvas = big_new(area), *before = big_new(area), *one = big_new(n + 64);
   const uint8_t *data, *f = NULL;
@@ -360,15 +360,15 @@ photo_convert(const uint8_t *in, size_t size, const photo_cut_t *cut, const char
   uint32_t frames;
   int still = 0;
   *why = NULL;
-  if(!w.out || !w.small) *why = "Não consegui gravar a foto no PS5.";
-  else if(size < 60 || size > (size_t)64 << 20) *why = "Esse arquivo não é uma imagem que eu consiga ler.";
+  if(!w.out || !w.small) *why = "Couldn't save the picture on the PS5.";
+  else if(size < 60 || size > (size_t)64 << 20) *why = "This file is not an image Veyra can read.";
   else if(!memcmp(in, "GIF8", 4)) *why = gif(&w, in, size);
   else if(!memcmp(in, mark, 8) && (frames = png_count(in, size))) *why = apng(&w, in, size, frames);
   else {
     int width, height, parts;
     uint8_t *px = stbi_load_from_memory(in, (int)size, &width, &height, &parts, 4);
-    if(!px) *why = "Esse arquivo não é uma imagem que eu consiga ler. Use GIF, PNG ou JPG.";
-    else if(begin(&w, (uint32_t)width, (uint32_t)height, 1, 1)) *why = "Falta espaço ou memória no PS5.";
+    if(!px) *why = "This file is not an image Veyra can read. Use GIF, PNG or JPG.";
+    else if(begin(&w, (uint32_t)width, (uint32_t)height, 1, 1)) *why = "The PS5 is out of space or memory.";
     else add(&w, px, STILL_MS);
     stbi_image_free(px);
   }
@@ -381,7 +381,7 @@ photo_convert(const uint8_t *in, size_t size, const photo_cut_t *cut, const char
     }
     chunk(&w, w.out, "IEND", NULL, 0, NULL, 0);
   }
-  if((w.out && fclose(w.out)) || (w.small && fclose(w.small)) || w.failed) if(!*why) *why = "Falta espaço no PS5 para guardar a foto.";
+  if((w.out && fclose(w.out)) || (w.small && fclose(w.small)) || w.failed) if(!*why) *why = "Not enough space on the PS5 to keep the picture.";
   big_free(w.square), big_free(w.raw), big_free(w.packed);
   if(!*why) return still ? 1 : (int)w.total;
   unlink(out), unlink(small);

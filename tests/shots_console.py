@@ -7,7 +7,7 @@ T, P = Path("/tmp/t"), Path(sys.argv[1])
 for d in ("fake", "data", "home", "faces"): (T / d).mkdir(parents=True, exist_ok=True)
 ids = [300100053, 300100054, 300100055]
 (T / "home/user_list.dat").write_bytes(struct.pack("<16I", *ids, *[0] * 13))
-for i, (user, name) in enumerate(zip(ids, ("Akira", "Luna", "Convidado"))):
+for i, (user, name) in enumerate(zip(ids, ("Akira", "Luna", "Guest"))):
     (T / f"fake/registro-{i}").write_text(f"{user} {name}")
     (T / f"home/{user:x}").mkdir(exist_ok=True)
     (T / f"home/{user:x}/config.dat").write_bytes(b"\1\0\0\0" + name.encode() + b"\0" * 64)
@@ -16,15 +16,15 @@ for i, (user, name) in enumerate(zip(ids, ("Akira", "Luna", "Convidado"))):
 (T / f"fake/nome-{ids[0]}").write_text("Akira")
 (T / "fake/tela").write_text("100")
 for i in range(int(sys.argv[2]) - 3):   # (more users, for the page that lists them)
-    (T / f"fake/registro-{i + 3}").write_text(f"{ids[2] + i + 1} Perfil {i + 4}")
+    (T / f"fake/registro-{i + 3}").write_text(f"{ids[2] + i + 1} Profile {i + 4}")
 sys.path.insert(0, "/tests")
 from saves import Saves
 s, acc = Saves(T), lambda place: 0x1122334455667700 + place
-games = [("PPSA00001", "Aventura no Vale", "#0f766e"), ("PPSA00002", "Corrida Total 5", "#b91c1c"), ("CUSA00003", "Reino Perdido: Edição Completa do Jogo", "#4338ca"),
-         ("PPSA00004", "Futebol 26", "#15803d"), ("PPSA00005", "Sem capa", None), ("PPSA00006", "Espaço Profundo", "#1e293b"), ("PPSA00007", "Ninja da Lua", "#7e22ce")]
+games = [("PPSA00001", "Adventure in the Vale", "#0f766e"), ("PPSA00002", "Total Racing 5", "#b91c1c"), ("CUSA00003", "Lost Kingdom: Complete Game Edition", "#4338ca"),
+         ("PPSA00004", "Football 26", "#15803d"), ("PPSA00005", "No cover", None), ("PPSA00006", "Deep Space", "#1e293b"), ("PPSA00007", "Moon Ninja", "#7e22ce")]
 for n, (title, name, colour) in enumerate(games):
     s.game(title, name)
-    for k in range(1 + n % 3): s.add(ids[0], acc(0), title, f"slot{k}", {"a.dat": b"of Akira" * 9000 * (n + 1)}, ps4=title[0] == "C", sub=f"Capítulo {k + 1}: 42% completo")
+    for k in range(1 + n % 3): s.add(ids[0], acc(0), title, f"slot{k}", {"a.dat": b"of Akira" * 9000 * (n + 1)}, ps4=title[0] == "C", sub=f"Chapter {k + 1}: 42% complete")
     if colour:
         (T / "capas" / title).mkdir()
         im = Image.new("RGB", (512, 512), colour); ImageDraw.Draw(im).ellipse((130, 130, 380, 380), outline="white", width=22); im.save(T / f"capas/{title}/icon0.png")

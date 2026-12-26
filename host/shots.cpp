@@ -121,7 +121,7 @@ int main(int argc, char **argv)
     press(Action::confirm);
     shot("2-perfil-original");
     press(Action::confirm);
-    press(Action::confirm); // "Enviar do celular"
+    press(Action::confirm); // "Send from phone"
     shot("3-celular");
     if (std::system(("for f in " + photos + "/*; do curl -sf -H 'X-Veyra: 1' --data-binary @$f http://127.0.0.1:8097/api/foto >/dev/null || exit 1; done").c_str()) != 0)
         return 1;
@@ -201,7 +201,7 @@ int main(int argc, char **argv)
     press(Action::confirm);
     shot("14-copiar");
     press(Action::confirm);
-    until("copied", [](const manager::View &v) { return v.notice == "Save copiado para Luna." && v.busy.empty(); });
+    until("copied", [](const manager::View &v) { return v.notice == "Save copied to Luna." && v.busy.empty(); });
     shot("15-copiado");
     press(Action::back);
     press(Action::back);
@@ -216,7 +216,7 @@ int main(int argc, char **argv)
     press(Action::confirm);
     shot("16-voltar-save");
     press(Action::confirm);
-    until("back to it", [](const manager::View &v) { return v.games.size() == 1 && !v.games[0].undo && v.notice == "O save de antes voltou."; });
+    until("back to it", [](const manager::View &v) { return v.games.size() == 1 && !v.games[0].undo && v.notice == "The previous save is back."; });
 
     const auto run = [](const char *command)
     {
@@ -234,7 +234,7 @@ int main(int argc, char **argv)
     press(Action::confirm);
     shot("19-copiar-todos");
     press(Action::confirm);
-    until("all copied", [](const manager::View &v) { return v.notice == "6 jogos copiados para Luna." && !v.trouble && v.busy.empty(); });
+    until("all copied", [](const manager::View &v) { return v.notice == "6 games copied to Luna." && !v.trouble && v.busy.empty(); });
     press(Action::back);
     nav(Direction::down);
     press(Action::confirm);
@@ -243,7 +243,7 @@ int main(int argc, char **argv)
     run("mkdir /tmp/t/fake/usb");
     until("the drive, by itself", [](const manager::View &v) { return v.usb; });
     press(Action::confirm);
-    until("the backup", [](const manager::View &v) { return v.notice == "Backup pronto no USB." && v.backups.size() == 1 && v.backups[0].games.size() == 7; });
+    until("the backup", [](const manager::View &v) { return v.notice == "USB backup ready." && v.backups.size() == 1 && v.backups[0].games.size() == 7; });
     shot("21-backup");
     nav(Direction::down);
     press(Action::confirm);
@@ -257,7 +257,7 @@ int main(int argc, char **argv)
     nav(Direction::down);
     press(Action::confirm);
     press(Action::confirm);
-    until("one restored", [](const manager::View &v) { return v.notice == "Backup restaurado."; });
+    until("one restored", [](const manager::View &v) { return v.notice == "Backup restored."; });
     press(Action::back);
     press(Action::back);
     nav(Direction::up);
@@ -304,7 +304,7 @@ int main(int argc, char **argv)
     step(twice);
     step({});
     step(twice);
-    until("it came", [&](const manager::View &v) { return v.notice == "Save copiado para Convidado." && v.busy.empty() && v.games.size() == 1 && v.games[0].id == wanted.id; });
+    until("it came", [&](const manager::View &v) { return v.notice == "Save copied to Guest." && v.busy.empty() && v.games.size() == 1 && v.games[0].id == wanted.id; });
     wait(120);
     if (store.view()->notices != said + 1 || store.view()->saves_of != store.view()->users[2].id)
     {

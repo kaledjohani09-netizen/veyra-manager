@@ -46,7 +46,7 @@ def until(what, check, seconds=15):
 def passed(what): print("PASS", what, flush=True)
 def warned(why):   # that the screen goes black, some time before it did
     lines = log().splitlines(); at = lambda l: float(l[1:].split("]")[0]); k = max(i for i, l in enumerate(lines) if why in l)
-    assert 1 <= at(lines[k]) - max(at(l) for l in lines[:k] if "aviso: " in l and "tela vai ficar preta" in l) < 5, lines[max(0, k - 9):k + 1]
+    assert 1 <= at(lines[k]) - max(at(l) for l in lines[:k] if "notice: " in l and "screen will go black" in l) < 5, lines[max(0, k - 9):k + 1]
 def start(): return subprocess.Popen([service])
 
 class Module:
@@ -108,10 +108,10 @@ until("the service answers", lambda: state()["usuarios"])
 got = state()
 assert [(u["id"], u["nome"], u["foto"]) for u in got["usuarios"]] == [(ME, 'Ak"ira', ""), (OTHER, "Luna", ""), (THIRD, "José", "")], got
 assert got["estado"] == 0 and got["fotos"] == [] and re.fullmatch(r"http://[\d.]+:8097|", got["endereco"])
-until("the icon", lambda: "instalado! O ícone está em Mídia" in log())
+until("the icon", lambda: "installed! The icon is under Media" in log())
 assert {p.relative_to(T / "data/veyra-manager/app/PPSA97243") for p in (T / "data/veyra-manager/app/PPSA97243").rglob("*")} >= {p.relative_to(app) for p in app.rglob("*")}
 assert ask(f"/api/original?usuario={ME}")[1][:4] == b"\x89PNG" and ask(f"/api/original?usuario={OTHER}")[0] == 404
-assert b"Enviar para o PS5" in ask("/")[1]
+assert b"Send to PS5" in ask("/")[1]
 passed("users, their names, the app installed, the phone's page")
 
 until("the module goes in", lambda: events() == ["entrou 100"])
@@ -203,7 +203,7 @@ if part == "nomes":
     names = lambda: [(u["nome"], u["antes"]) for u in state()["usuarios"]]
     mine = socket.gethostbyname(socket.gethostname())
     code, said = name(ME, "Nova Ação & 100%"[:14])
-    assert code == 200 and "Feche o app" in json.loads(said)["aviso"], said
+    assert code == 200 and "Close the app" in json.loads(said)["aviso"], said
     assert names()[0] == ("Nova Ação & 10", 'Ak"ira') and (T / "fake/registro-0").read_text() == f"{ME} Nova Ação & 10"
     assert json.loads(ONLINE.read_text()) == {**json.loads(BEFORE), "firstName": "Nova Ação & 10", "isOfficiallyVerified": "false"}
     assert name(OTHER, "Luna Maria 12345")[0] == 200 and (T / "fake/registro-2").read_text() == f"{OTHER} Luna Maria 12345"
@@ -219,7 +219,7 @@ if part == "nomes":
     assert names() == [('Ak"ira', ""), ("Luna", ""), ("José", "")]
     assert json.loads(ONLINE.read_text()) == {**json.loads(BEFORE), "isOfficiallyVerified": "false"}
     until("restarted again for them", lambda: (m.beat(), events())[1][-2:] == ["encerrou 101", "entrou 102"])
-    warned("reiniciar pelo nome"); assert log().count("tela vai ficar preta") == 2   # once for each
+    warned("restart for the name"); assert log().count("screen will go black") == 2   # once for each
     m = Module(); until("on", lambda: m.beat() is not None and state()["estado"] == 1)
     passed("names: signed in or not, kept, refused, back to the first")
     one.terminate()
@@ -281,7 +281,7 @@ if part == "saves":
     passed("and back to what was there before each copy")
 
     (T / f"user/{THIRD:08x}").mkdir(); code, said = copy(ME, THIRD, "PPSA00001")   # (the console makes this one with the user)
-    assert code == 409 and "nenhum save de PS5" in json.loads(said)["erro"] and not list((T / f"user/{THIRD:08x}").iterdir())
+    assert code == 409 and "no PS5 saves" in json.loads(said)["erro"] and not list((T / f"user/{THIRD:08x}").iterdir())
     s.make_db(THIRD); assert copy(ME, THIRD, "PPSA00001")[0] == 200
     assert s.read(THIRD, "PPSA00001", "slot1")[2] == s.read(THIRD, "PPSA00001", "auto")[2] == (ACC[THIRD], THIRD) and len(s.rows(THIRD)) == 2
     assert undo(THIRD, "PPSA00001")[0] == 200 and s.rows(THIRD) == [] and not s.folder(THIRD, "PPSA00001").exists() and listed(THIRD) == {}
@@ -292,7 +292,7 @@ if part == "saves":
     assert undo(OTHER, "CUSA00001", "ps4")[0] == 200 and s.read(OTHER, "CUSA00001", "SAVE1", True) == old
     code, said = copy(ME, OTHER, "CUSA00002", "ps4"); assert code == 409 and "PS4" in json.loads(said)["erro"]
     s.add(ME, ACC[ME], "PPSA00003", "a", {"s": big}); s.add(OTHER, ACC[OTHER], "PPSA00003", "a", {"s": b"1"})
-    code, said = copy(ME, OTHER, "PPSA00003"); assert code == 409 and "menor" in json.loads(said)["erro"] and s.read(OTHER, "PPSA00003", "a")[0] == {"s": b"1"}
+    code, said = copy(ME, OTHER, "PPSA00003"); assert code == 409 and "smaller" in json.loads(said)["erro"] and s.read(OTHER, "PPSA00003", "a")[0] == {"s": b"1"}
     mine_before, before, rows = snap(ME), snap(OTHER), s.rows(OTHER)
     passed("PS4 games, where the other has the save; and one too small")
 
@@ -304,19 +304,19 @@ if part == "saves":
     whole = s.folder(OTHER, "PPSA00001") / "sdimg_slot1"; small = whole.read_bytes()[:0x8000] + b"not a tar at all"; whole.write_bytes(small); before = snap(OTHER)
     assert copy(ME, OTHER, "PPSA00001")[0] == 409 and same(), log()
     (T / "fake/nao-fecha").touch(); assert copy(ME, OTHER, "PPSA00001")[0] == 409 and same(); (T / "fake/nao-fecha").unlink()
-    code, said = copy(ME, OTHER, "PPSA00001"); assert code == 409 and "Reinicie" in json.loads(said)["erro"] and same()
+    code, said = copy(ME, OTHER, "PPSA00001"); assert code == 409 and "Restart" in json.loads(said)["erro"] and same()
     passed("anything that fails leaves both as they were")
 
     # The registry that tells only some callers (14.23 told ours nothing), then one that tells nobody: the account is in the user's own saves.
     s.add(OTHER, 0x99, "PPSA00008", "x", {"s": b"left by another program"})
-    for only, came in (("2", "do registro"), ("9", "dos saves")):
-        (T / "fake/registro-so").write_text(only); before = one; one = start(); until("the next copy", lambda: before.poll() == 0 and state()["usuarios"] and "registro, jeito 2" in log())
+    for only, came in (("2", "from the registry"), ("9", "from the saves")):
+        (T / "fake/registro-so").write_text(only); before = one; one = start(); until("the next copy", lambda: before.poll() == 0 and state()["usuarios"] and "registry, way 2" in log())
         title = "PPSA0001" + only; s.add(ME, ACC[ME], title, "a", {"s": only.encode()})
-        assert copy(ME, OTHER, title)[0] == 200 and f"a conta de {OTHER} veio {came}" in log(), log()
+        assert copy(ME, OTHER, title)[0] == 200 and f"the account of {OTHER} came {came}" in log(), log()
         assert s.read(OTHER, title, "a")[::2] == ({"s": only.encode()}, (ACC[OTHER], OTHER)) and [x["account_id"] for x in s.rows(OTHER) if x["title_id"] == title] == [ACC[OTHER]]
-    assert "registro, jeito 0: 0 usuarios (0xfffffffb)" in log() and [u["nome"] for u in state()["usuarios"]] == ['Ak"ira', "Luna"]
+    assert "registry, way 0: 0 users (0xfffffffb)" in log() and [u["nome"] for u in state()["usuarios"]] == ['Ak"ira', "Luna"]
     (T / "home/user_list.dat").write_bytes(struct.pack("<16I", ME, OTHER, THIRD, *[0] * 13))   # (one with a list, and nothing in it)
-    code, said = copy(ME, THIRD, "PPSA00019"); assert code == 409 and "salve uma vez" in json.loads(said)["erro"] and s.rows(THIRD) == [], said
+    code, said = copy(ME, THIRD, "PPSA00019"); assert code == 409 and "save once" in json.loads(said)["erro"] and s.rows(THIRD) == [], said
     passed("the account, whatever the registry says")
     one.terminate()
     raise SystemExit(0)
@@ -339,7 +339,7 @@ if part == "usb":
     face = T / f"user/{ME:08x}/savedata_prospero_meta/user/PPSA00001/auto_icon0.png"; face.parent.mkdir(parents=True); face.write_bytes(b"picture")
     U = T / "fake/usb"
     assert usb() == {"usb": False, "livre": 0, "backups": []}
-    code, said = post("backup/novo", usuario=ME, perfil=1); assert code == 409 and "Conecte um USB" in json.loads(said)["erro"]
+    code, said = post("backup/novo", usuario=ME, perfil=1); assert code == 409 and "Connect a USB" in json.loads(said)["erro"]
     U.mkdir(); assert usb()["usb"] and usb()["backups"] == []
     photo = json.loads(ask("/api/foto", saved(gif, "GIF", duration=80))[1])["id"]
     assert post("usar", usuario=ME, foto=photo)[0] == post("icone", usuario=ME, icone="verificado")[0] == 200
@@ -373,7 +373,7 @@ if part == "usb":
     passed("back to the same profile, as it was; and undone")
 
     # another user (or this one made again after the console was formatted): theirs, as a copy makes them
-    assert "nenhum save de PS5" in why(get(THIRD, id, "PPSA00001")) and "PS4" in why(get(THIRD, id, "CUSA00001", "ps4"))
+    assert "no PS5 saves" in why(get(THIRD, id, "PPSA00001")) and "PS4" in why(get(THIRD, id, "CUSA00001", "ps4"))
     (T / f"user/{THIRD:08x}").mkdir(); s.make_db(THIRD); assert get(THIRD, id, "PPSA00001")[0] == 200   # (the console makes the folder with the user)
     assert s.read(THIRD, "PPSA00001", "slot1")[2] == s.read(THIRD, "PPSA00001", "auto")[2] == (ACC[THIRD], THIRD) and s.read(THIRD, "PPSA00001", "auto")[0] == {"a.dat": b"auto" + big}
     assert {(x["dir_name"], x["user_id"], x["account_id"]) for x in s.rows(THIRD)} == {("auto", THIRD, ACC[THIRD]), ("slot1", THIRD, ACC[THIRD])}
@@ -381,7 +381,7 @@ if part == "usb":
 
     # ---- the looks ----
     assert post("apagar", foto=photo)[0] == post("icone", usuario=ME, icone="")[0] == post("nome", usuario=ME, nome="Outro")[0] == 200
-    code, said = post("backup/perfil", usuario=ME, backup=id); assert code == 200 and "Feche o app" in json.loads(said)["aviso"], said
+    code, said = post("backup/perfil", usuario=ME, backup=id); assert code == 200 and "Close the app" in json.loads(said)["aviso"], said
     u = state()["usuarios"][0]; assert (u["nome"], u["foto"], u["icone"]) == ('Ak"ira', photo, True) and Image.open(io.BytesIO(ask("/api/foto?foto=" + photo)[1])).n_frames == 6
     assert ask("/api/mini?foto=" + photo)[0] == 200 and post("backup/perfil", usuario=ME, backup=second)[0] == 409
     looks = U / "VeyraManager" / id / "perfil.txt"; assert looks.read_text() == f"verificado {photo}\n"
@@ -392,14 +392,14 @@ if part == "usb":
     safe, saferows = snap(ME), s.rows(ME); same = lambda: snap(ME) == safe and s.rows(ME) == saferows
     inside = U / "VeyraManager" / id / "ps5-PPSA00001"; whole = (inside / "sdimg_slot1").read_bytes()
     for bad in (whole[:-1], whole[:70000] + b"!" + whole[70001:], b""):
-        (inside / "sdimg_slot1").write_bytes(bad); assert "estragado" in why(get(ME, id, "PPSA00001")) and same(), log()
-    (inside / "sdimg_slot1").unlink(); assert "estragado" in why(get(ME, id, "PPSA00001")) and same(); (inside / "sdimg_slot1").write_bytes(whole)
+        (inside / "sdimg_slot1").write_bytes(bad); assert "damaged" in why(get(ME, id, "PPSA00001")) and same(), log()
+    (inside / "sdimg_slot1").unlink(); assert "damaged" in why(get(ME, id, "PPSA00001")) and same(); (inside / "sdimg_slot1").write_bytes(whole)
     list_ = (inside / "conteudo.txt").read_bytes()
     for bad in (list_[:-4], list_[:40], b"", list_.replace(b"sdimg_slot1", b"../../../x"), b"\xff" * 600):
-        (inside / "conteudo.txt").write_bytes(bad); assert "estragado" in why(get(ME, id, "PPSA00001")) and same(), bad[:50]; usb()
+        (inside / "conteudo.txt").write_bytes(bad); assert "damaged" in why(get(ME, id, "PPSA00001")) and same(), bad[:50]; usb()
     (inside / "conteudo.txt").write_bytes(list_); assert get(ME, id, "PPSA00001")[0] == 200 and undo(ME, "PPSA00001")[0] == 200 and same()
-    (T / "fake/usb-cheio").touch(); third = new(ME, 0); assert "espaço no USB" in why(put(ME, third, "PPSA00001")) and third not in [x["id"] for x in usb()["backups"]]; (T / "fake/usb-cheio").unlink()
-    (T / "fake/cheio").touch(); assert "espaço no PS5" in why(get(ME, id, "PPSA00001")) and same(); (T / "fake/cheio").unlink()
+    (T / "fake/usb-cheio").touch(); third = new(ME, 0); assert "space on the USB" in why(put(ME, third, "PPSA00001")) and third not in [x["id"] for x in usb()["backups"]]; (T / "fake/usb-cheio").unlink()
+    (T / "fake/cheio").touch(); assert "space on the PS5" in why(get(ME, id, "PPSA00001")) and same(); (T / "fake/cheio").unlink()
     for user, i, title in ((7, id, "PPSA00001"), (ME, "../../x", "PPSA00001"), (ME, "2026-01-01-000000", "PPSA00001"), (ME, id, "../x"), (ME, id, "PPSA99999"), (ME, "", "PPSA00001")):
         assert put(user, i, title)[0] in (404, 409) and get(user, i, title)[0] in (404, 409) and same(), (user, i, title)
     for what in ("backup/novo", "backup/guardar", "backup/restaurar", "backup/perfil"): assert ask(f"/api/{what}?usuario={ME}&backup={id}&jogo=PPSA00001", b"", host=mine)[0] == 403
@@ -434,17 +434,17 @@ if part == "escolhas":
     shown = lambda: [u["icone"] for u in state()["usuarios"]]
     assert shown() == [False, False, False]
     code, said = icon(ME, "verificado")
-    assert code == 200 and "Feche o app" in json.loads(said)["aviso"] and shown() == [True, False, False]
+    assert code == 200 and "Close the app" in json.loads(said)["aviso"] and shown() == [True, False, False]
     ON = {"firstName": 'Ak"ira', "lastName": "", "isOfficiallyVerified": "true"}   # just what teste-avatar wrote, seen to work on 14.23
     assert json.loads(ONLINE.read_text()) == ON
     assert (T / f"work/originais/online-{ME}.json").read_text() == BEFORE
     until("the home screen restarts for the icon, once", lambda: (m.beat(), events())[1][-2:] == ["encerrou 100", "entrou 101"])
     m = Module(); until("on", lambda: m.beat() is not None and state()["estado"] == 1)
     assert m.beat() == f"U{ME} {T}/work/fotos/{a}.png\n"
-    code, said = icon(ME, "verificado"); assert code == 200 and "Feche" not in json.loads(said)["aviso"]   # (it was already)
+    code, said = icon(ME, "verificado"); assert code == 200 and "Close" not in json.loads(said)["aviso"]   # (it was already)
     time.sleep(4); m.beat(); assert events()[-1] == "entrou 101"
     (T / "fake/tema").touch()
-    code, said = icon(ME, ""); assert code == 200 and "Reinicie" in json.loads(said)["aviso"] and shown() == [False, False, False]
+    code, said = icon(ME, ""); assert code == 200 and "Restart" in json.loads(said)["aviso"] and shown() == [False, False, False]
     folder = T / f"faces/0x{OTHER:08x}"; theirs = folder / "online.json"; kept = T / f"work/originais/online-{OTHER}.json"   # one the console made no file for
     assert icon(OTHER, "verificado")[0] == 500 and icon(OTHER, "")[0] == 200 and not folder.exists()
     folder.mkdir(); assert icon(OTHER, "")[0] == 200 and not theirs.exists()
@@ -472,7 +472,7 @@ if part == "escolhas":
     until("the first copy ends", lambda: one.poll() == 0)
     until("the second takes over", lambda: m.beat() == f"U{ME} {T}/work/fotos/{a}.png\n" and state()["estado"] == 1)
     assert events()[-1] == "entrou 102" and (T / "data/veyra-manager/app/PPSA97243/eboot.bin").stat().st_mtime_ns == stamp
-    assert "instalado!" not in log() and "atualizado" not in log()
+    assert "installed!" not in log() and "updated" not in log()
     passed("sent again: the choice is kept, the home screen left alone")
     until("the system's log is kept", lambda: (T / "work/console.txt").read_text() == "por que nao abriu\n")
     assert (T / "work/log-anterior.txt").exists()
@@ -482,9 +482,9 @@ if part == "escolhas":
     folder.mkdir(); theirs.write_text('{"isOfficiallyVerified":"true"}'); (T / f"work/originais/icone-{OTHER}").write_text("1")   # left by an older version, with its mark
     tool = T / f"faces/0x{THIRD:08x}"; tool.mkdir(); (tool / "picture128.dds").touch(); (tool / "online.json").write_text(json.dumps(ON, separators=(",", ":")))   # by an app that changes avatars
     three = start()
-    until("an icon refused is said", lambda: "não consegui pôr o ícone em Mídia (0x80990001)" in log() and state()["usuarios"])
-    assert json.loads(ONLINE.read_text()) == ON and "posto de novo" in log() and shown() == [True, False, False], log()
-    assert not theirs.exists() and json.loads((tool / "online.json").read_text()) == {**ON, "isOfficiallyVerified": "false"} and log().count(", tirado") == 2
+    until("an icon refused is said", lambda: "couldn't add the icon under Media (0x80990001)" in log() and state()["usuarios"])
+    assert json.loads(ONLINE.read_text()) == ON and "put back" in log() and shown() == [True, False, False], log()
+    assert not theirs.exists() and json.loads((tool / "online.json").read_text()) == {**ON, "isOfficiallyVerified": "false"} and log().count(", taken off") == 2
     passed("nobody has the icon but who chose it")
     passed("the icon refused by the system: said, and the rest works")
     (T / "work/icone.txt").write_text("plus"); (T / "work/plus.png").touch(); (T / f"work/originais/verificado-{ME}").rename(T / f"work/originais/icone-{ME}")   # chosen in a version that had it
@@ -511,7 +511,7 @@ if part == "trofeus":
     assert code == 200 and [t["tem"] for t in said["trofeus"]].count(True) == 2 and said["trofeus"][1]["oculto"] and said["trofeus"][1]["nome"] == NAMES[1][1]
     assert get("/liberar" + one + "&trofeu=1", b"")[0] == 200 and fake.jobs[-1] == f"D {ME} 1 NPWR11111_00 1"
     assert [t["id"] for t in get("/lista" + one)[1]["trofeus"] if t["tem"]] == [1, 3, 4]   # only that one more
-    assert get("/liberar" + one.replace("ps5", "ps4") + "&trofeu=0", b"") == (409, {"erro": "O PS5 não abriu os troféus desse jogo. (0x80551600)"})
+    assert get("/liberar" + one.replace("ps5", "ps4") + "&trofeu=0", b"") == (409, {"erro": "The PS5 didn't open this game's trophies. (0x80551600)"})
     assert get("/liberar" + one + "&trofeu=-1", b"")[0] == 200 and all(t["tem"] for t in get("/lista" + one)[1]["trofeus"])
     for n in (0, -1):
         code, picture = ask(f"/api/trofeus/icone{one}&trofeu={n}"); assert code == 200 and Image.open(io.BytesIO(picture)).size == (64, 64) and fake.jobs[-1] == f"I {ME} 1 NPWR11111_00 {n}"
@@ -553,10 +553,10 @@ passed("the home screen restarted: back in by itself")
 
 time.sleep(3.5); m.beat(); time.sleep(.6)
 (T / "fake/app").touch(); screen(300)
-until("waits for the app to close", lambda: "Feche" in state()["texto"])
+until("waits for the app to close", lambda: "Close" in state()["texto"])
 time.sleep(4); assert events()[-1] == "entrou 200"
 (T / "fake/app-nosso").touch(); (T / "fake/app").unlink()   # ours isn't a game, but counts
-time.sleep(2); assert events()[-1] == "entrou 200" and "Feche" in state()["texto"]
+time.sleep(2); assert events()[-1] == "entrou 200" and "Close" in state()["texto"]
 (T / "fake/app-nosso").unlink()
 until("in once it is closed", lambda: events()[-1] == "entrou 300")
 passed("not while a game or app is open")
@@ -565,7 +565,7 @@ two.terminate(); two.wait(); two = start()   # a newer version, sent over one th
 until("it answers", lambda: state()["usuarios"])
 m = Module("V0")
 until("an old module is replaced", lambda: (m.beat(), events())[1][-2:] == ["encerrou 300", "entrou 301"])
-warned("modulo antigo")
+warned("old module")
 m = Module(); until("on", lambda: m.beat() is not None and state()["estado"] == 1)
 passed("an update restarts the home screen once")
 

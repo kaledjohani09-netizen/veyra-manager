@@ -162,7 +162,7 @@ list_sets(int user, page_t *p) {
     c->close(handle);
   }
   if(!any) {
-    put_error(p, "O PS5 não mostrou os troféus desse perfil. Entre nele na troca de usuário e tente de novo.", error);
+    put_error(p, "The PS5 didn't show this profile's trophies. Switch to it on the user switching screen and try again.", error);
     return;
   }
   put(p, "{\"conjuntos\":[");
@@ -187,7 +187,7 @@ list_trophies(session_t *s, page_t *p) {
   const char *name;
   int count = set_size(s, &name), n = 0;
   if(count < 0) {
-    put_error(p, "O PS5 não mostrou os troféus desse jogo.", s->error);
+    put_error(p, "The PS5 didn't show this game's trophies.", s->error);
     return;
   }
   put(p, "{\"trofeus\":[");
@@ -225,7 +225,7 @@ read_icon(const session_t *s, int trophy, page_t *p) {
     rc = c->icon && *address ? c->icon(handle, address, p->text, p->cap - 1, &size) : -1;
     if(!s->ps5) c->icon_close(handle);
   }
-  if(rc || size < 8 || size >= p->cap || memcmp(p->text, "\x89PNG", 4)) put_error(p, "Sem ícone.", rc);
+  if(rc || size < 8 || size >= p->cap || memcmp(p->text, "\x89PNG", 4)) put_error(p, "No icon.", rc);
   else p->n = size;
 }
 
@@ -258,7 +258,7 @@ unlock_trophies(session_t *s, int trophy, page_t *p) {
     for(int id = 0; id < count; id++) left += trophy_grade(s, id) && !has_trophy(s, id);
     if(!left) error = 0;
   }
-  if(error || left) put_error(p, trophy < 0 ? "O PS5 não desbloqueou todos os troféus." : "O PS5 recusou desbloquear esse troféu.", error);
+  if(error || left) put_error(p, trophy < 0 ? "The PS5 didn't unlock all the trophies." : "The PS5 refused to unlock this trophy.", error);
   else put(p, "{}");
 }
 
@@ -270,10 +270,10 @@ trophy_job(const char *text, page_t *p) {
   int user, ps5, trophy;
   session_t s;
   p->n = 0;
-  if(sscanf(text, " %c %d %d %15s %d", &op, &user, &ps5, set, &trophy) != 5 || (ps5 != 0 && ps5 != 1)) put_error(p, "Pedido inválido.", 0);
-  else if(!trophy_calls[0].open && !trophy_calls[1].open) put_error(p, "Esta versão do sistema do PS5 não tem as funções de troféu que o app usa.", 0);
+  if(sscanf(text, " %c %d %d %15s %d", &op, &user, &ps5, set, &trophy) != 5 || (ps5 != 0 && ps5 != 1)) put_error(p, "Invalid request.", 0);
+  else if(!trophy_calls[0].open && !trophy_calls[1].open) put_error(p, "This version of the PS5's system doesn't have the trophy functions the app uses.", 0);
   else if(op == 'L') list_sets(user, p);
-  else if(session_open(&s, ps5, set, user)) put_error(p, "O PS5 não abriu os troféus desse jogo.", s.error);
+  else if(session_open(&s, ps5, set, user)) put_error(p, "The PS5 didn't open this game's trophies.", s.error);
   else {
     if(op == 'D') unlock_trophies(&s, trophy, p);
     else if(op == 'I') read_icon(&s, trophy, p);

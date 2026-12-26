@@ -2,29 +2,27 @@
 
 A profile manager for jailbroken PS5 consoles: animated avatars, names, saves and trophies for every user, right on your TV.
 
-![A profile's screen](docs/perfil.png)
+![A profile's screen](docs/profile.png)
 
 > [!WARNING]
 > **Test version.** It has only been used on one PS5, on firmware **14.23**. It changes the console's saves and profiles:
 > back up anything important first, and use it at your own risk. **Do not sign in to PSN** on a jailbroken console.
 
-The app's screens are in Brazilian Portuguese. This page gives the label you will see on screen `like this`.
-
 ## What it does
 
 | Feature | |
 |---|---|
-| **Picture** (`Foto`) | Send it from your phone with a QR code. GIFs and animated PNGs **move** on the home screen; JPG, PNG and WebP stay still. |
-| **Name** (`Nome`) | Changes the profile's name on this PS5 (not the PSN ID). Up to 16 letters; accented letters count as 2. |
-| **Verified icon** (`Ícone após o nome`) | A badge next to the name on the user switching screen. It is only visual and only shows on this console. |
-| **Saves** (`Saves`) | Copies one game or all of them from one profile to another, and undoes the last copy. |
-| **Trophies** (`Troféus`) | Shows each game's trophies and unlocks one or all of them. |
-| **USB backup** (`Backup no USB`) | Keeps a profile's picture, name, icon and saves, and restores them later. |
-| **Back to original** (`Voltar ao original`) | Brings back the picture, name and icon the profile had before. |
+| **Picture** | Send it from your phone with a QR code. GIFs and animated PNGs **move** on the home screen; JPG, PNG and WebP stay still. |
+| **Name** | Changes the profile's name on this PS5 (not the PSN ID). Up to 16 letters; accented letters count as 2. |
+| **Icon after the name** | A verified badge next to the name on the user switching screen. It is only visual and only shows on this console. |
+| **Saves** | Copies one game or all of them from one profile to another, and undoes the last copy. |
+| **Trophies** | Shows each game's trophies and unlocks one or all of them. |
+| **USB backup** | Keeps a profile's picture, name, icon and saves, and restores them later. |
+| **Restore original** | Brings back the picture, name and icon the profile had before. |
 
 | Saves from another profile | A game's trophies |
 |---|---|
-| ![Saves from other profiles](docs/saves.png) | ![Trophies](docs/trofeus.png) |
+| ![Saves from other profiles](docs/saves.png) | ![Trophies](docs/trophies.png) |
 
 The screenshots come from the PC tests, with made-up profiles and games.
 
@@ -56,8 +54,7 @@ The screenshots come from the PC tests, with made-up profiles and games.
    nc PS5_IP 9021 < VeyraManager.elf
    ```
 
-4. Wait for the `Veyra Manager ligado!` notification (Veyra Manager is on) and open the icon under **Media**, on the home
-   screen.
+4. Wait for the **"Veyra Manager is on!"** notification and open the icon under **Media**, on the home screen.
 
 **Send the file every time you turn on the PS5.** The icon stays there, but the pictures only move and the app only works
 while Veyra is running. If you use an automatic payload loader, add the file to it.
@@ -66,13 +63,13 @@ To update, send the new version over the old one.
 
 ## How to use it
 
-- **Change the picture:** open the profile, go to `Foto` and choose `Enviar do celular` (send from phone). With the phone on
-  the same Wi-Fi, point its camera at the code and choose the image. The limit is 32 MB and, for GIFs, 2048 × 2048.
+- **Change the picture:** open the profile, go to **Picture** and choose **Send from phone**. With the phone on the same Wi-Fi,
+  point its camera at the code and choose the image. The limit is 32 MB and, for GIFs, 2048 × 2048.
 - **Change the name or icon:** make the change and **close the app**. The home screen restarts to apply it.
-- **Copy a save:** go to `Saves`, choose the game and the profile that will receive it. If that profile has no saves on the
+- **Copy a save:** go to **Saves**, choose the game and the profile that will receive it. If that profile has no saves on the
   console, open a game on it and save once first.
 - **PS4 saves:** they are only copied if the other profile already has a save for the same game.
-- **Make a backup:** plug in the USB drive and open `Backup no USB`.
+- **Make a backup:** plug in the USB drive and open **USB backup**.
 
 > [!CAUTION]
 > **Trophies can't be undone.** The app can't lock them again. If this PS5 goes on PSN later, they go to your account with
@@ -87,10 +84,10 @@ tells you first, the screen goes black for a few seconds and comes back by itsel
 
 | What you see | What to do |
 |---|---|
-| `O Veyra Manager não está ligado` (Veyra Manager is not running) | Send `VeyraManager.elf` again. |
-| `outro app já mudou a tela inicial` (another app already changed the home screen) | Another program uses the same part of the system. Restart the PS5 and send only Veyra. |
+| "Veyra Manager is not running" | Send `VeyraManager.elf` again. |
+| "another app already changed the home screen" | Another program uses the same part of the system. Restart the PS5 and send only Veyra. |
 | The name or icon didn't change | If a PS5 Themes theme is applied, restart the PS5. |
-| `Abra um jogo nele, salve uma vez` (open a game on it, save once) | The receiving profile has no saves yet. Do that and copy again. |
+| "Open a game on it, save once" | The receiving profile has no saves yet. Do that and copy again. |
 | Colored dots instead of the trophy icons | The PS5 doesn't have that icon where Veyra looks for it. Tell us your firmware in an issue. |
 
 To report a bug, open an [**issue**](https://github.com/odevnicolas/veyra-manager/issues) with:
@@ -118,7 +115,7 @@ Veyra sends nothing to the internet.
 
 ### How to remove it
 
-1. In the app, use `Voltar ao original` on each profile you changed, close the app and wait for the home screen to come back.
+1. In the app, use **Restore original** on each profile you changed, close the app and wait for the home screen to come back.
 2. Delete the icon under Media, like any other app.
 3. Restart the PS5 and, over FTP, delete the folder `/data/veyra-manager`. Your pictures and the saves kept for undoing go
    with it.
@@ -157,7 +154,7 @@ Veyra exists thanks to those who opened the way:
 - [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk), [elfldr](https://github.com/ps5-payload-dev/elfldr) and
   [offact](https://github.com/ps5-payload-dev/offact), by John Törnblom and ps5-payload-dev.
 
-The libraries and their licenses are in the [third-party notices](TERCEIROS.md).
+The libraries and their licenses are in the [third-party notices](THIRD_PARTY.md).
 
 ## License
 

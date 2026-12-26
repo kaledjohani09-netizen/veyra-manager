@@ -66,7 +66,7 @@ image_close(void) {
   errno = 0;
   int rc = sceFsUmountSaveData(opt, POINT, 0, 0), error = errno;
   sync();
-  if(rc < 0) note("saves: fechar 0x%08x, erro %d", (unsigned)rc, error);
+  if(rc < 0) note("saves: close 0x%08x, error %d", (unsigned)rc, error);
   return rc < 0 && error != EINVAL && error != ENOENT ? -1 : 0;
 }
 
@@ -93,7 +93,7 @@ image_open(const char *image, const char *key_file) {
   if(rc >= 0) memcpy(key, data + 0x60, sizeof(key));
   free(data);
   if(rc < 0) {
-    note("saves: chave, erro %d", error);
+    note("saves: key, error %d", error);
     return -1;
   }
   mount_opt_t opt[4] = {0};
@@ -109,7 +109,7 @@ image_open(const char *image, const char *key_file) {
   error = errno;
   pthread_sigmask(SIG_BLOCK, &pipe, NULL);
   signal(SIGPIPE, SIG_IGN);
-  if(rc < 0) note("saves: abrir 0x%08x, erro %d", (unsigned)rc, error);
+  if(rc < 0) note("saves: open 0x%08x, error %d", (unsigned)rc, error);
   return rc < 0 ? -1 : 0;
 }
 
@@ -145,7 +145,7 @@ block_call(const char *image, uint8_t *block, int put) {
     if(done) return 1;
     if(none && !put) return 0;
   }
-  note("saves: bloco (%s), erro %d", put ? "gravar" : "ler", last);
+  note("saves: block (%s), error %d", put ? "write" : "read", last);
   return -1;
 }
 static uint64_t
@@ -204,7 +204,7 @@ copy_file(const char *from, const char *to) {
   if(stat(from, &st) || copy_bytes(from, beside, NULL) || chmod(beside, st.st_mode & 0777) || rename(beside, to)) {
     int error = errno;
     unlink(beside);
-    note("saves: copiar para %s, erro %d", to, error);
+    note("saves: copy to %s, error %d", to, error);
     return -1;
   }
   return 0;
@@ -534,7 +534,7 @@ part_files(const char *from, const char *to, const char *part, int ps4, const ch
   if(part_close(from, part, 0) || bad || tree(WEIGH, FILES, NULL, 1, &need, 0) || part_open(to, part, ps4)) return -1;
   bad = tree(WEIGH, POINT, NULL, 0, &own, 0) || tree(WEIGH, POINT, NULL, 1, &all, 0) || join(path, to, part) || stat(path, &st);
   if(!bad && need + (all - own) > (uint64_t)st.st_size) {
-    *why = "O save desse perfil foi criado menor e não cabe o outro dentro. Jogue um pouco mais com ele, salve e tente de novo.";
+    *why = "This profile's save was created smaller and the other one doesn't fit in it. Play a bit more on it, save and try again.";
     bad = 1;
   }
   bad = bad || tree(EMPTY, POINT, NULL, 0, NULL, 0) || tree(COPY, FILES, POINT, 0, NULL, 0);
@@ -588,7 +588,7 @@ list_add(const source_t *from, int to, uint64_t account, const char *title, cons
     }
     sqlite3_finalize(s);
   }
-  if(rc) note("saves: lista de %d: %s", to, db ? sqlite3_errmsg(db) : "nao abriu");
+  if(rc) note("saves: list of %d: %s", to, db ? sqlite3_errmsg(db) : "did not open");
   sqlite3_close(db);
   return rc;
 }
@@ -634,7 +634,7 @@ part_whole(const source_t *from, int to, uint64_t account, const char *title, co
                    !memcmp(block + at, check + at, length) ? 0 : -1;
       if(!rc) rc = list_add(from, to, account, title, part, 0);
     }
-    note("saves: %s de %d para %d: bloco %d, arquivo %d: %s", part, from->user, to, has, in_file, rc ? "falhou" : "ok");
+    note("saves: %s from %d to %d: block %d, file %d: %s", part, from->user, to, has, in_file, rc ? "failed" : "ok");
   }
   big_free(block);
   if(!rc) bring_picture(from, to, title, part, 0);
@@ -728,7 +728,7 @@ static int
 ready(const char **why) {
   mkdir(SAVE_WORK, 0777);
   if(!stuck) return 0;
-  *why = "Um save ficou aberto no PS5. Reinicie o PS5 e tente de novo.";
+  *why = "A save was left open on the PS5. Restart the PS5 and try again.";
   return -1;
 }
 
@@ -739,7 +739,7 @@ bring(const source_t *from, int to, const char *title, int ps4, uint64_t account
   uint64_t bytes = 0, theirs = 0;
   struct stat st;
   int rc = -1, made = 0, missing = 0;
-  *why = "Não consegui copiar o save. Nada mudou no perfil.";
+  *why = "Couldn't copy the save. Nothing changed on the profile.";
   part_t *parts = big_new(2 * MOST_PARTS * sizeof(part_t)), *added = parts ? parts + MOST_PARTS : NULL;
   if(!parts) return -1;
   double begin = (double)time(NULL);
@@ -749,17 +749,17 @@ bring(const source_t *from, int to, const char *title, int ps4, uint64_t account
   for(int i = 0; i < count; i++) if(join(path, folder, parts[i].name) || !exists(path)) added[missing++] = parts[i];
   list_of(path, to, ps4);
   if(ready(why)) goto end;
-  if(!count) *why = "Não há mais save desse jogo para copiar.";
-  else if(count == MOST_PARTS) *why = "Esse jogo tem saves demais para copiar por aqui.";
-  else if(ps4 && missing && !from->own) *why = "Em jogo de PS4, o perfil que recebe precisa já ter os mesmos saves. Abra o jogo com ele, salve nos mesmos espaços e tente de novo.";
-  else if(missing && !exists(path)) *why = ps4 ? "O perfil que recebe ainda não tem nenhum save de PS4. Abra um jogo de PS4 com ele, salve e tente de novo." :
-                                                 "O perfil que recebe ainda não tem nenhum save de PS5. Abra um jogo de PS5 com ele, salve e tente de novo.";
-  else if(room(SAVE_WORK) < 3 * bytes + theirs + ((uint64_t)64 << 20)) *why = "Falta espaço no PS5 para copiar com segurança.";
+  if(!count) *why = "There is no save left to copy for this game.";
+  else if(count == MOST_PARTS) *why = "This game has too many saves to copy here.";
+  else if(ps4 && missing && !from->own) *why = "In PS4 games, the receiving profile must already have the same saves. Open the game on it, save in the same slots and try again.";
+  else if(missing && !exists(path)) *why = ps4 ? "The receiving profile has no PS4 saves yet. Open a PS4 game on it, save and try again." :
+                                                 "The receiving profile has no PS5 saves yet. Open a PS5 game on it, save and try again.";
+  else if(room(SAVE_WORK) < 3 * bytes + theirs + ((uint64_t)64 << 20)) *why = "Not enough space on the PS5 to copy safely.";
   else rc = 0;
   if(rc) goto end;
   rc = -1;
   if(keep(to, title, ps4, folder, added, missing, kept)) {
-    *why = "Não consegui guardar o save que o perfil tem hoje, então não mudei nada.";
+    *why = "Couldn't keep the save the profile has now, so nothing was changed.";
     goto end;
   }
   if(!exists(folder)) {
@@ -776,15 +776,15 @@ bring(const source_t *from, int to, const char *title, int ps4, uint64_t account
     for(int k = 0; k < missing; k++) whole |= !strcmp(added[k].name, parts[i].name);
     rc = from->own ? part_own(from, to, title, parts[i].name, folder, ps4, whole) : whole ? part_whole(from, to, account, title, parts[i].name, folder) :
          part_files(from->folder, folder, parts[i].name, ps4, why);
-    if(rc) note("saves: parou em %s", parts[i].name);
+    if(rc) note("saves: stopped at %s", parts[i].name);
   }
   if(!stuck) fresh(FILES);
   if(rc) {
-    if(put_back(to, title, ps4, kept, folder)) *why = "A cópia falhou no meio. Abra esse jogo no perfil que recebeu e escolha Voltar ao save de antes.";
+    if(put_back(to, title, ps4, kept, folder)) *why = "The copy failed halfway. Open this game on the receiving profile and choose Go back to the previous save.";
     else drop(kept);
   }
 end:
-  note("saves: %s de %d%s para %d, %d partes (%d novas), %llu KiB: %s, %.0f s", title, from->user, from->own ? " (backup)" : "", to, count, missing,
+  note("saves: %s from %d%s to %d, %d parts (%d new), %llu KiB: %s, %.0f s", title, from->user, from->own ? " (backup)" : "", to, count, missing,
        (unsigned long long)(bytes >> 10), rc ? *why : "ok", (double)time(NULL) - begin);
   big_free(parts);
   return rc;
@@ -793,7 +793,7 @@ end:
 int
 saves_copy(int from, int to, const char *title, int ps4, uint64_t account, const char **why) {
   source_t source;
-  *why = "Não consegui copiar o save. Nada mudou no perfil.";
+  *why = "Couldn't copy the save. Nothing changed on the profile.";
   if(from == to || !good_title(title)) return -1;
   source_of(&source, from, title, ps4);
   pthread_mutex_lock(&one);
@@ -806,24 +806,24 @@ int
 saves_undo(int user, const char *title, int ps4, const char **why) {
   char kept[PATH], folder[PATH];
   int rc = -1;
-  *why = "Não há save guardado desse jogo.";
+  *why = "There is no kept save for this game.";
   if(!good_title(title)) return -1;
   pthread_mutex_lock(&one);
   if(!ready(why) && !kept_of(kept, user, title, ps4)) {
     folder_of(folder, user, title, ps4);
     mkdir(folder, 0777);
     rc = put_back(user, title, ps4, kept, folder);
-    if(rc) *why = "Não consegui voltar ao save de antes. Ele continua guardado.";
+    if(rc) *why = "Couldn't go back to the previous save. It is still kept.";
     else drop(kept);
   }
-  note("saves: voltar %s de %d: %s", title, user, rc ? *why : "ok");
+  note("saves: undo %s of %d: %s", title, user, rc ? *why : "ok");
   pthread_mutex_unlock(&one);
   return rc;
 }
 
 /* ---- backups: <id>/{quem.txt, ps5-<game>/{conteudo.txt, the images, savedata.db, pictures}} ---- */
 
-static const char no_drive[] = "Conecte um USB no PS5. Ele precisa ser exFAT ou FAT32.";
+static const char no_drive[] = "Connect a USB drive to the PS5. It has to be exFAT or FAT32.";
 
 static int
 good_id(const char *id) {   /* 2026-12-26-143055 */
@@ -864,7 +864,7 @@ backup_new(int user, uint64_t account, const char *name, char id[BACKUP_ID], cha
   struct tm t;
   *why = no_drive;
   if(usb_find(usb)) return -1;
-  *why = "Não consegui gravar no USB. Ele tem espaço livre e não está protegido?";
+  *why = "Couldn't write to the USB drive. Does it have free space, and is it not write-protected?";
   snprintf(path, sizeof(path), "%s/VeyraManager", usb);
   if(mkdir(path, 0777) && errno != EEXIST) return -1;
   do {   /* (never into one that is there) */
@@ -875,7 +875,7 @@ backup_new(int user, uint64_t account, const char *name, char id[BACKUP_ID], cha
   FILE *f = fopen(path, "w");
   int bad = !f || fprintf(f, "1 %lld %d %llx\n%s\n", (long long)when, user, (unsigned long long)account, name) < 0 || fflush(f) || flushed(fileno(f));
   if(f && fclose(f)) bad = 1;
-  note("backup %s de %d: %s", folder, user, bad ? "falhou" : "aberto");
+  note("backup %s of %d: %s", folder, user, bad ? "failed" : "open");
   if(!bad) return 0;
   drop(folder);
   return -1;
@@ -912,7 +912,7 @@ backup_put(int user, const char *title, int ps4, const char *id, const char **wh
   char folder[BACKUP_PATH], half[PATH], whole[PATH], path[PATH], name[200], sql[128];
   uint64_t bytes = 0;
   source_t from;
-  *why = "Não consegui fazer o backup.";
+  *why = "Couldn't make the backup.";
   if(!good_title(title)) return -1;
   if(backup_find(id, folder, NULL)) {
     *why = no_drive;
@@ -925,9 +925,9 @@ backup_put(int user, const char *title, int ps4, const char *id, const char **wh
   source_of(&from, user, title, ps4);
   int count = parts_of(from.folder, parts, &bytes, NULL), bad = 1;
   snprintf(name, sizeof(name), "%s-%s", ps4 ? "ps4" : "ps5", title);
-  if(!count) *why = "Esse perfil não tem mais save desse jogo.";
-  else if(count == MOST_PARTS) *why = "Esse jogo tem saves demais para guardar por aqui.";
-  else if(room(folder) < bytes + ((uint64_t)32 << 20)) *why = "Falta espaço no USB.";
+  if(!count) *why = "This profile no longer has a save for this game.";
+  else if(count == MOST_PARTS) *why = "This game has too many saves to keep here.";
+  else if(room(folder) < bytes + ((uint64_t)32 << 20)) *why = "Not enough space on the USB drive.";
   else bad = join(half, folder, "meio") || join(whole, folder, name) || exists(whole) || fresh(half) || join(path, half, "conteudo.txt");
   if(!bad) {
     /* its lines of the console's list, for a save that isn't there any more when it comes back */
@@ -940,7 +940,7 @@ backup_put(int user, const char *title, int ps4, const char *id, const char **wh
     sqlite3_finalize(s);
     snprintf(sql, sizeof(sql), "CREATE TABLE main.savedata AS SELECT * FROM de.savedata WHERE title_id='%s'", title);   /* (good_title) */
     listed = listed && sqlite3_exec(db, sql, NULL, NULL, NULL) == SQLITE_OK;
-    if(!listed) note("backup: lista de %d: %s", user, db ? sqlite3_errmsg(db) : "nao abriu");
+    if(!listed) note("backup: list of %d: %s", user, db ? sqlite3_errmsg(db) : "did not open");
     name_of_game(title, listed ? db : NULL, name);
     sqlite3_close(db);
 
@@ -957,13 +957,13 @@ backup_put(int user, const char *title, int ps4, const char *id, const char **wh
     if(f && fclose(f)) bad = 1;
     bad = bad || rename(half, whole);
     if(bad) {
-      note("backup: erro %d", errno);
-      *why = exists(folder) ? "Não consegui gravar no USB." : "O USB foi desconectado.";
+      note("backup: error %d", errno);
+      *why = exists(folder) ? "Couldn't write to the USB drive." : "The USB drive was disconnected.";
       drop(half);
     }
     unlink(LIST);
   }
-  note("backup: %s de %d em %s, %d partes, %llu KiB: %s", title, user, id, count, (unsigned long long)(bytes >> 10), bad ? *why : "ok");
+  note("backup: %s of %d in %s, %d parts, %llu KiB: %s", title, user, id, count, (unsigned long long)(bytes >> 10), bad ? *why : "ok");
   pthread_mutex_unlock(&one);
   big_free(parts);
   return bad ? -1 : 0;
@@ -975,10 +975,10 @@ backup_get(int user, const char *title, int ps4, uint64_t account, const char *i
   uint64_t bytes = 0;
   owner_t o;
   source_t from = {.folder = STAGE, .list = STAGE "/savedata.db", .pictures = STAGE};
-  *why = "Não consegui restaurar. Nada mudou no perfil.";
+  *why = "Couldn't restore. Nothing changed on the profile.";
   if(!good_title(title)) return -1;
   if(backup_find(id, folder, NULL) || owner_of(folder, &o)) {
-    *why = "Não achei esse backup. O USB está conectado?";
+    *why = "Couldn't find this backup. Is the USB drive connected?";
     return -1;
   }
   snprintf(name, sizeof(name), "%s-%s", ps4 ? "ps4" : "ps5", title);
@@ -987,8 +987,8 @@ backup_get(int user, const char *title, int ps4, uint64_t account, const char *i
   mkdir(SAVE_WORK, 0777);
   int rc = -1, count = parts_of(whole, NULL, &bytes, NULL), tried = 0, sound = 0, ended = 0;
   FILE *f = fopen(a, "r");
-  if(!f || !count) *why = "Esse jogo não está no backup.";
-  else if(room(SAVE_WORK) < 4 * bytes + ((uint64_t)64 << 20)) *why = "Falta espaço no PS5 para restaurar com segurança.";
+  if(!f || !count) *why = "This game is not in the backup.";
+  else if(room(SAVE_WORK) < 4 * bytes + ((uint64_t)64 << 20)) *why = "Not enough space on the PS5 to restore safely.";
   else tried = 1, sound = !fresh(STAGE) && fgets(line, sizeof(line), f);   /* (the game's name) */
   while(sound && !ended && fgets(line, sizeof(line), f)) {
     unsigned want, mode;
@@ -997,15 +997,15 @@ backup_get(int user, const char *title, int ps4, uint64_t account, const char *i
     if((ended = !strcmp(line, "fim"))) break;
     sound = sscanf(line, "%8x %o %199[^\n]", &want, &mode, name) == 3 && !strchr(name, '/') && *name != '.' && !join(a, whole, name) && !join(b, STAGE, name) &&
             !copy_bytes(a, b, &sum) && sum == want && !chmod(b, (mode & 0777) | 0600);
-    if(!sound) note("backup: %s nao confere", line);
+    if(!sound) note("backup: %s does not match", line);
   }
   if(f) fclose(f);
   if(sound && ended && parts_of(STAGE, NULL, NULL, NULL) == count) {
     from.user = o.user, from.own = o.user == user && o.account == account;
     rc = bring(&from, user, title, ps4, account, why);
-  } else if(tried) *why = exists(whole) ? "O backup desse jogo está estragado no USB. Nada mudou no perfil." : "O USB foi desconectado. Nada mudou no perfil.";
+  } else if(tried) *why = exists(whole) ? "This game's backup is damaged on the USB drive. Nothing changed on the profile." : "The USB drive was disconnected. Nothing changed on the profile.";
   fresh(STAGE);
-  note("backup: %s de %s para %d: %s", title, id, user, rc ? *why : "ok");
+  note("backup: %s from %s to %d: %s", title, id, user, rc ? *why : "ok");
   pthread_mutex_unlock(&one);
   return rc;
 }
